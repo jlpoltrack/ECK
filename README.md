@@ -11,7 +11,8 @@ Open firmware for electrostatic-capacitive (Topre) keyboards built on the STM32L
 | HHKB Professional Hybrid and Hybrid Type-S (`PD-KB800…`) | **Tested** on `PD-KB800BS`, USB and Bluetooth | [Web flasher](#web-flasher) or release `.hfb` |
 | HHKB Professional Classic | Builds; untested on hardware | Web flasher or release `.hfb` |
 | HHKB Professional Classic Type-S | Builds; untested on hardware | Web flasher or release `.hfb` |
-| HHKB Classic Type-S JIS, Hybrid JIS | **Experimental:** builds; untested on hardware | Web flasher or release `.hfb` ([JIS](docs/models.md#jis)) |
+| HHKB Professional Hybrid JIS and Hybrid Type-S JIS (`PD-KB820…`) | **Tested** by a user on `PD-KB820WS`, USB and Bluetooth ([#2](https://github.com/jlpoltrack/ECK/issues/2)) | Web flasher or release `.hfb` ([JIS](docs/models.md#jis)) |
+| HHKB Professional Classic Type-S JIS | Builds; untested on hardware | Web flasher or release `.hfb` ([JIS](docs/models.md#jis)) |
 | Topre Realforce R3S US TKL (`R3SD13`) | **Tested**, USB | Web flasher or release `.rfb` |
 
 Model numbers, what isn't supported (HHKB Pro 2, Studio) and why: [docs/models.md](docs/models.md).

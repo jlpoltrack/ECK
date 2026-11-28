@@ -62,7 +62,7 @@ jobs:
         run: ./build.sh classic -c
       - name: Classic Type-S
         run: ./build.sh type_s -c
-      # JIS (69 keys): untested on hardware; released and in the web flasher, labelled experimental.
+      # JIS (69 keys): Hybrid JIS tested by a user (issue #2); Classic Type-S JIS untested.
       - name: Hybrid JIS (its own nRF52 app, make JIS=1)
         run: ./build.sh hybrid_jis && test -f build/hybrid_jis/hhkb_ec_hybrid_jis.hfb
       - name: Classic Type-S JIS
@@ -92,6 +92,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --title "ECK $GITHUB_REF_NAME" --generate-notes \
             web/firmware/hhkb_ec_hybrid.hfb web/firmware/hhkb_ec_classic.hfb web/firmware/hhkb_ec_type_s.hfb web/firmware/hhkb_ec_r3s.rfb web/firmware/hybrid_boot.bin "eck-web-flasher-$GITHUB_REF_NAME.zip" \
             stm32/via/via.json web/firmware/r3s_via.json LICENSE THIRD_PARTY_NOTICES.md \
-            "build/hybrid_jis/hhkb_ec_hybrid_jis.hfb#EXPERIMENTAL, untested: Hybrid JIS (hhkb_ec_hybrid_jis.hfb)" \
-            "build/type_s_jis/hhkb_ec_type_s_jis.hfb#EXPERIMENTAL, untested: Classic Type-S JIS (hhkb_ec_type_s_jis.hfb)" \
-            "stm32/via/via_jis.json#EXPERIMENTAL: JIS VIA definition (via_jis.json)"
+            "build/hybrid_jis/hhkb_ec_hybrid_jis.hfb#Hybrid JIS (hhkb_ec_hybrid_jis.hfb)" \
+            "build/type_s_jis/hhkb_ec_type_s_jis.hfb#Untested: Classic Type-S JIS (hhkb_ec_type_s_jis.hfb)" \
+            "stm32/via/via_jis.json#JIS VIA definition (via_jis.json)"
