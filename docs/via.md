@@ -14,11 +14,11 @@ ECK speaks the [VIA](https://www.usevia.app/) protocol (v3: keymap, macros, cust
 
 If Layer 0 shows blank keys, click Layer 1 and back (a VIA rendering race).
 
-**Linux:** if Chromium sees the keyboard (`cafe:4010`, a test ID) but VIA says it isn't responding, give the session access to its hidraw device, then replug, reload VIA and authorize the device:
+**Linux:** if Chromium sees the keyboard (`cafe:4010`, `4011` R3S, `4012` JIS; a test ID) but VIA says it isn't responding, give the session access to its hidraw devices (USB and Bluetooth; this also lets the `tools/` VIA commands run without `sudo`), then replug, reload VIA and authorize the device:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-hhkb-via.rules >/dev/null <<'EOF'
-SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="cafe", ATTRS{idProduct}=="4010", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="*:CAFE:401[012].*", TAG+="uaccess"
 EOF
 sudo udevadm control --reload-rules
 ```

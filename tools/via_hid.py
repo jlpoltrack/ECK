@@ -41,7 +41,11 @@ def open_keyboard(required=True, wait=0.0):
                 and PRODUCT in (d["product_string"] or "") and is_bluetooth(d) == BLUETOOTH]
         if devs:
             h = hid.device()
-            h.open_path(devs[0]["path"])
+            try:
+                h.open_path(devs[0]["path"])
+            except OSError as e:
+                hint = " (Linux: run with sudo or add the udev rule in docs/via.md)" if sys.platform.startswith("linux") else ""
+                sys.exit(f"found {PRODUCT} running ECK but could not open it: {e}{hint}")
             return h
         if time.monotonic() >= deadline:
             if required:

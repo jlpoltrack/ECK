@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import hhkb_flasher as flasher  # noqa: E402
 from make_hfb import compute_crc16_mcrf4xx as crc16  # noqa: E402
 import hybrid_update as dfu  # noqa: E402
+from via_hid import hid_module  # noqa: E402
 
 TOPRE_VID = 0x0853
 RFB_SIZE = 65568  # 2 + 2 CRCs, 64 KB Bank 2 image, 28-byte trailer
@@ -139,7 +140,8 @@ def restore(path):
 
 
 def find_eck():
-    for d in hid.enumerate():
+    # hidraw on Linux (via_hid.hid_module); find_r3s stays on hid, whose paths hhkb_flasher opens
+    for d in hid_module().enumerate():
         if d["usage_page"] == 0xFF60 and d["usage"] == 0x61 and "R3S" in (d["product_string"] or ""):
             return d
     return None
@@ -153,7 +155,7 @@ def flash(path):
     dev = find_eck()
     if dev is None:
         sys.exit("no R3S found: not on stock firmware, ECK or ST's DFU loader")
-    h = hid.device()
+    h = hid_module().device()
     h.open_path(dev["path"])
     try:
         h.write(b"\x00\x0b" + bytes(31))  # VIA id_bootloader_jump: ECK enters ST's DFU loader
