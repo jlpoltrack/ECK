@@ -869,7 +869,7 @@ static bool chord(int pos) {
         s_pair_standby = false;
     }
     uint8_t slot = 0;
-    switch (hybrid_chord(pos, hhkb_ctrl_held(), s_delete_held, s_pair_standby,
+    switch (hybrid_chord(pos, hhkb_chord_mod_held(), s_delete_held, s_pair_standby,
                          (s_flags & BLE_LINK_ST_PAIRING) != 0, &slot)) {
     case CHORD_DELETE:
         command(BLE_LINK_CMD_DELETE_SLOT, &slot, 1);

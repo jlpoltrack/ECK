@@ -97,6 +97,9 @@ static uint8_t s_led_mode[2] = {k_led_default[0], k_led_default[1]};
 static uint8_t s_led_colour = BOARD_LED_COLOUR_DEFAULT, s_led_level = BOARD_LED_LEVEL_DEFAULT;
 #endif
 static uint8_t s_system = 0;
+#ifdef BOARD_CHORD_KEY
+static uint8_t s_chord_key = 0; /* Ctrl, as PFU */
+#endif
 
 static volatile bool s_settings_dirty = false;
 static volatile TickType_t s_settings_dirty_time = 0;
@@ -197,6 +200,9 @@ void hhkb_calibration_save_to_eeprom(void) {
                 (s_custom_calibration ? 8 : 0) |
                 ((s_debug_flags & DEBUG_FLAG_TOPRE) ? 16 : 0) |
                 ((s_system & 1) << 5);
+#ifdef BOARD_CHORD_KEY /* bit 6 held v1's LED 0 mode: read back from version 2 records only */
+    cal.flags |= (uint8_t)((s_chord_key & 1) << 6);
+#endif
 
     for (uint8_t c = 0; c < MATRIX_COLS; c++) {
         for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
@@ -290,6 +296,9 @@ void hhkb_calibration_load(void) {
         }
         s_system = (cal->flags >> 5) & 1;
         if (cal->version >= 2) {
+#ifdef BOARD_CHORD_KEY
+            s_chord_key = (cal->flags >> 6) & 1;
+#endif
             uint8_t led0 = cal->led_modes & 0x0F, led1 = cal->led_modes >> 4;
             s_led_mode[0] = led0 <= HHKB_LED_MODE_MAX ? led0 : k_led_default[0];
             s_led_mode[1] = led1 <= HHKB_LED_MODE_MAX ? led1 : k_led_default[1];
@@ -536,6 +545,13 @@ uint8_t hhkb_get_system(void) { return s_system; }
 void hhkb_set_system(uint8_t system) {
     if (system <= 1 && s_system != system) { s_system = system; hhkb_settings_mark_dirty(); }
 }
+
+#ifdef BOARD_CHORD_KEY
+uint8_t hhkb_get_chord_key(void) { return s_chord_key; }
+void hhkb_set_chord_key(uint8_t key) {
+    if (key <= 1 && s_chord_key != key) { s_chord_key = key; hhkb_settings_mark_dirty(); }
+}
+#endif
 
 uint8_t hhkb_rt_get(uint8_t id) {
     switch (id) {

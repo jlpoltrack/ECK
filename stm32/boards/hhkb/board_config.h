@@ -127,5 +127,6 @@
 
 /* Status LEDs PA8 and PA9: board/indicators_system.c owns both. */
 #define BOARD_NOTIFY_LED 0 /* PA8 (blue on the Hybrid): confirmation blinks */
+#define BOARD_CHORD_KEY 1  /* the Fn chords take Ctrl or the left Alt (VIA ID 37, dip_modes.c) */
 
 #endif // BOARD_CONFIG_H

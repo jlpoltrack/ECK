@@ -63,6 +63,44 @@
           ]
         },
         {
+          "label": "Chords",
+          "content": [
+            {
+              "label": "How it works",
+              "type": "label",
+              "content": [
+                "Fn + the chord key + a key: Mac/Win (W), VIA mode (V), Bluetooth slots and pairing. Never sent to the computer."
+              ]
+            },
+            {
+              "label": "Chord key",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Ctrl",
+                  0
+                ],
+                [
+                  "Alt",
+                  1
+                ]
+              ],
+              "content": [
+                "id_hhkb_chord_key",
+                0,
+                37
+              ]
+            },
+            {
+              "label": "With Alt",
+              "type": "label",
+              "content": [
+                "Press Fn first: Alt then waits for the next key, so a chord sends no Alt (Windows would open a menu). Ctrl is then an ordinary key."
+              ]
+            }
+          ]
+        },
+        {
           "label": "Calibration",
           "content": [
             {

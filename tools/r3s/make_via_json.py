@@ -58,6 +58,7 @@ def menus(hhkb_menus):
     m = copy.deepcopy(hhkb_menus)
     top = m[0]
     top["label"] = "Settings"
+    top["content"] = [s for s in top["content"] if s["label"] != "Chords"]  # HHKB chords (BOARD_CHORD_KEY)
     for section in top["content"]:
         section["content"] = [i for i in section["content"] if "_ble_" not in i["content"][0]]  # no Bluetooth
         if section["label"] == "LED":

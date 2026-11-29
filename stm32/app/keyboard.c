@@ -231,10 +231,11 @@ static void handle_release(uint8_t row, uint8_t col, bool batched) {
     oneshot_on_key_release();
 }
 
-#ifdef VIAL_ENABLE
 void keyboard_handle_press(uint8_t row, uint8_t col) {
     handle_press(row, col, false);
 }
+
+#ifdef VIAL_ENABLE
 
 /* Entries can name each other (a tap dance outputting a key that outputs it again): presses
  * nested deeper than this are dropped, so no setting can overflow the stack. */

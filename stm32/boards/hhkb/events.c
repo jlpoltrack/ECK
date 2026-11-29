@@ -1,6 +1,7 @@
 /* Board event handlers in a fixed order. Matrix: hybrid_power first (key activity, never
- * consumes), then dip_modes (tracks Fn/Ctrl for the chords hybrid_ble checks). */
+ * consumes), then dip_modes (tracks Fn and the chord key for the chords hybrid_ble checks). */
 #include "events.h"
+#include "keyboard.h"
 
 void events_early_init(void) {
     dip_modes_early_init();
@@ -17,6 +18,8 @@ bool events_matrix_change(uint8_t row, uint8_t col, bool pressed) {
 #ifdef HHKB_HYBRID
     if (hybrid_ble_matrix_change(row, col, pressed)) return true;
 #endif
+    uint8_t alt_row, alt_col; /* no chord: a held-back Alt chord key goes first */
+    if (pressed && dip_modes_take_withheld(&alt_row, &alt_col)) keyboard_handle_press(alt_row, alt_col);
     return false;
 }
 

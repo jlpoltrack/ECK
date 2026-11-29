@@ -48,7 +48,7 @@ Use the web flasher's Realforce R3S tab or a release `.rfb`, or build it (see [B
 uv run -q --with hidapi python3 tools/r3s/r3s_backup.py flash build/r3s/hhkb_ec_r3s.rfb
 ```
 
-Chords (hold Fn + Ctrl): **W** switches Mac mode (Alt and Win swap on both sides, until unplugged; Simple Mode blinks blue twice for Mac, once for Win), **V** VIA mode (twice into VIA, once back to Vial). Num, Caps and Scroll Lock light as the computer reports them (macOS reports only Caps Lock). During a firmware update Simple Mode stays magenta.
+Chords (hold Fn + Ctrl, or Fn + Alt with the [VIA setting](docs/via.md#settings) **Chord key**): **W** switches Mac mode (Alt and Win swap on both sides, until unplugged; Simple Mode blinks blue twice for Mac, once for Win), **V** VIA mode (twice into VIA, once back to Vial). Num, Caps and Scroll Lock light as the computer reports them (macOS reports only Caps Lock). During a firmware update Simple Mode stays magenta.
 
 The R3S has no recovery switch: hold Esc and Caps Lock while plugging it in and it starts ST's DFU loader (Simple Mode lit magenta), and the web flasher (Recover firmware) or `r3s_backup.py` can flash or restore from there (including Topre's stock `.rfb`). Hardware notes and measurements: [docs/r3s-hardware.md](docs/r3s-hardware.md).
 
