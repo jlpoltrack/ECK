@@ -30,7 +30,7 @@ typedef struct __attribute__((aligned(4))) {
     uint8_t  scan_rate;                          // retired: the fixed USB rate; BOARD_LED_SETTINGS: 0x80 | level << 3 | colour
     uint8_t  tapping_term_10ms;                  // 5..50
     uint8_t  quick_tap_10ms;                     // 0..50
-    uint8_t  flags;                              // bit 0: permissive_hold, bits 1-2: retired (0), bit 3: custom_cal, bit 4: debug, bit 5: system, bit 6..7: v1 led0
+    uint8_t  flags;                              // bit 0: permissive_hold, bits 1-2: retired (0), bit 3: custom_cal, bit 4: debug, bit 5: system, bit 6..7: v1 led0; v2 bit 6: chord key Alt (BOARD_CHORD_KEY)
     uint16_t classic_release_pm;                 // 25..1000
 } hhkb_eeprom_cal_t;
 _Static_assert(sizeof(hhkb_eeprom_cal_t) == EEPROM_SETTINGS_SIZE, "settings record size is fixed per board (EEPROM map)");
@@ -79,6 +79,11 @@ uint8_t hhkb_get_led_mode(uint8_t index);
 void hhkb_set_led_mode(uint8_t index, uint8_t mode);
 uint8_t hhkb_get_system(void);
 void hhkb_set_system(uint8_t system);
+#ifdef BOARD_CHORD_KEY
+/* Key the Fn chords take besides Fn (VIA ID 37): 0 Ctrl (PFU's chords), 1 the left Alt. */
+uint8_t hhkb_get_chord_key(void);
+void hhkb_set_chord_key(uint8_t key);
+#endif
 uint8_t hhkb_rt_get(uint8_t id);
 void hhkb_rt_set(uint8_t id, uint8_t value);
 

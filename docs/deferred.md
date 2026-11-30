@@ -1,6 +1,6 @@
 # Open items
 
-Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.9.1). HHKB JIS ships as experimental until a JIS keyboard has run it (owner, 2026-11-23; [JIS](models.md#jis)).
+Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.9.2).
 
 ## Planned work
 
@@ -17,9 +17,11 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 - **Bluetooth, v0.7.2, needs other hosts:** Windows Swift Pair's pop-up; whether Windows, Linux or Android grant the 7.5 ms interval, and whether an iPhone or iPad accepts the request or keeps its first timing (7.5 ms is below Apple's 15 ms guideline; owner kept it, 2026-11-23) (VIA shows it; a Mac keeps 15 ms, latency 22, 2 s, tested 2026-11-23); the 5 orange blinks when a host rejects the keys (needs a host that lost its bond, e.g. Windows after "Remove device" while the keyboard keeps its bond). Reconnect after OFF tested: 0.74 s from USB enumeration (`tools/bench/ble_reconnect.py`).
 - **VIA over Bluetooth on other hosts** (vial.rocks and usevia.app worked on the owner's Mac, 2026-11-26): Windows and Linux. Its battery cost (STM32 polls the nRF52 every 50 ms while a host is connected; estimated 10-30 µA on the 1.5 mA idle stage) needs a PPK2. Vial's 500 ms limit on a host that grants latency 30 at 15 ms (a first request could reply late, then shift later replies by one).
 - **Bluetooth updates, untested paths** (v0.9.0): a host bonded without the passkey being refused VIA and updates; the fallback to the VIA channel (a host that can't write 244-byte reports); an abort mid-pull ending the STM32's pull; the low-battery refusal of Fn+Ctrl+U (needs batteries at level 2-3); Windows and Linux hosts (Windows' `hid_write` may use unacknowledged writes).
+- **R3S tools on Linux** (2026-11-28): `r3s_backup.py`'s `find_r3s` (stock firmware) matches usage page `0xFF00`, which hidapi's Linux libusb backend reports as 0; it needs the R3S's vendor interface number as a fallback, as `hhkb_flasher.py` has for the Classic. Finding an R3S running ECK uses hidraw and should work (untested).
+- **Chord key Alt** (v0.9.2, [PR #4](https://github.com/jlpoltrack/ECK/pull/4); its author tested a JIS Hybrid on Linux): the ANSI Hybrid, Windows (no menu bar after a chord), and the Classic (compile only).
 - **Empty battery while on** (v0.7.4): the 60 s shutdown at level 3 is host-tested only; checking it needs a supply lowered below ~1.94 V at the battery terminals, without USB.
-- **Web flasher JIS** (v0.7.2): the JIS detection and layout check are host-tested (`web/eck.test.mjs`); a JIS keyboard has never run it.
-- **JIS first run** (needs a JIS keyboard): every key's position (`ECK_PRODUCT=JIS key_depth.py`, or typing), and rest and noise levels with the fifth row. Scan timing is measured (on the ANSI Hybrid, 2026-11-21).
+- **Web flasher JIS** (v0.7.2): the JIS detection and layout check are host-tested (`web/eck.test.mjs`); a JIS keyboard has never run it (issue #2 installed with the Python tools).
+- **Hybrid JIS, after the first run** ([issue #2](https://github.com/jlpoltrack/ECK/issues/2) covered keys, Bluetooth and VIA): rest and noise levels with the fifth row (`ECK_PRODUCT=JIS key_depth.py`), battery life and sleep. Classic Type-S JIS: never run.
 
 ## Hardware unknowns
 

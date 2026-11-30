@@ -17,7 +17,7 @@ else
   r3s=("$root/build/r3s/hhkb_ec_r3s.rfb" "$root/stm32/boards/r3s/via.json")
   jis=("$root/build/hybrid_jis/hhkb_ec_hybrid_jis.hfb" "$root/build/type_s_jis/hhkb_ec_type_s_jis.hfb" "$root/stm32/via/via_jis.json")
 fi
-# JIS (experimental) is optional too: releases before v0.7.2 lack it
+# JIS is optional too: releases before v0.7.2 lack it
 jis_files=""
 if [[ -f $jis[1] && -f $jis[2] && -f $jis[3] ]]; then
   cp "$jis[@]" "$out/"

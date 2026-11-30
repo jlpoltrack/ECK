@@ -15,8 +15,8 @@ const MODELS = {
     AHUX01: { file: 'hybrid', name: 'HHKB Professional Hybrid', hybrid: true },
     AHHX01: { file: 'classic', name: 'HHKB Professional Classic', hybrid: false },
     AHHS01: { file: 'type_s', name: 'HHKB Professional Classic Type-S', hybrid: false },
-    AHJX01: { file: 'hybrid_jis', name: 'HHKB Professional Hybrid JIS (experimental)', hybrid: true, jis: true },
-    AHKS01: { file: 'type_s_jis', name: 'HHKB Professional Classic Type-S JIS (experimental)', hybrid: false, jis: true },
+    AHJX01: { file: 'hybrid_jis', name: 'HHKB Professional Hybrid JIS', hybrid: true, jis: true },
+    AHKS01: { file: 'type_s_jis', name: 'HHKB Professional Classic Type-S JIS', hybrid: false, jis: true },
 };
 const hybridModel = (jis) => (jis ? 'AHJX01' : 'AHUX01');
 
@@ -235,7 +235,7 @@ function render() {
         show('act-stock', true);
     } else if (kb.kind === 'eck') {
         const name = kb.hybrid ? 'HHKB Professional Hybrid' : 'HHKB Professional Classic or Classic Type-S';
-        $('kb-title').textContent = kb.jis ? `${name} JIS (experimental)` : name;
+        $('kb-title').textContent = kb.jis ? `${name} JIS` : name;
         $('kb-sub').textContent = `Running ECK ${kb.version || '(version unknown)'}. ${latest}`;
         show(kb.hybrid ? 'act-hybrid' : 'act-classic', true);
     } else {
@@ -244,7 +244,7 @@ function render() {
         $('kb-msg').innerHTML =
             kb.kind === 'silent'
                 ? 'The keyboard is in PFU\'s updater but does not answer. On a Hybrid that already has ECK\'s Bluetooth firmware, PFU\'s updater cannot install anything: see <a href="https://github.com/jlpoltrack/ECK/blob/main/docs/hybrid-update.md">Hybrid updates</a>.'
-                : 'ECK supports the HHKB Professional Hybrid and Hybrid Type-S (PD-KB800), Classic and Classic Type-S (PD-KB401), and experimentally the JIS Hybrid (PD-KB820) and Classic Type-S (PD-KB421).';
+                : 'ECK supports the HHKB Professional Hybrid and Hybrid Type-S (PD-KB800), Classic and Classic Type-S (PD-KB401), and the JIS Hybrid (PD-KB820) and Classic Type-S (PD-KB421).';
         show('kb-msg', true);
     }
 }

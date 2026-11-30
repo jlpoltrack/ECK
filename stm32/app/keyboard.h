@@ -48,10 +48,11 @@ void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key);
  */
 void bootloader_jump(void);
 
+/* A matrix press, as if it came from the scan now (unbatched) */
+void keyboard_handle_press(uint8_t row, uint8_t col);
 #ifdef VIAL_ENABLE
 /* Row for keys the Vial features press themselves (never a matrix row) */
 #define KEYBOARD_VIRTUAL_ROW 0xFE
-void keyboard_handle_press(uint8_t row, uint8_t col);
 /* A key pressed by a feature, with a real press's steps; returns the key to release later */
 uint32_t keyboard_virtual_press(uint8_t slot, uint32_t key);
 void keyboard_virtual_release(uint8_t slot, uint32_t key);

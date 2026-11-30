@@ -120,8 +120,8 @@ export function deviceModel(type) {
     if (/^PD-KB401[BWY]N?SC[0-9]*$/.test(n)) return 'AHHS01';
     if (/^PD-KB401[BW]N?$/.test(n)) return 'AHHX01';
     if (/^PD-KB800[BWY]N?(?:S(?:C[0-9]*)?)?$/.test(n)) return 'AHUX01';
-    if (/^PD-KB421[BWY]N?SC[0-9]*$/.test(n)) return 'AHKS01'; // JIS, experimental
-    if (/^PD-KB820[BWY]N?(?:S(?:C[0-9]*)?)?$/.test(n)) return 'AHJX01'; // JIS, experimental
+    if (/^PD-KB421[BWY]N?SC[0-9]*$/.test(n)) return 'AHKS01'; // JIS
+    if (/^PD-KB820[BWY]N?(?:S(?:C[0-9]*)?)?$/.test(n)) return 'AHJX01'; // JIS
     if (n === 'R3SD13') return 'R3SD####'; // Realforce R3S US TKL, under Topre's updater
     return null;
 }

@@ -57,7 +57,7 @@ static bool nrf_update_command(uint8_t const *request, uint8_t *response) {
 #define HHKB_ID_RESET 33     /* "Reset all settings": only while armed; restarts the keyboard */
 static bool s_reset_armed;
 
-/* Channel 0, the via.json "HHKB Settings" menu: IDs 1..28 on every model, 30..36 as defined here. */
+/* Channel 0, the via.json "HHKB Settings" menu: IDs 1..28 on every model, 30..37 as defined here. */
 bool hhkb_via_command(uint8_t const *request, uint8_t *response) {
     if (request[1] != 0) return false;
     uint8_t id = request[2];
@@ -94,6 +94,15 @@ bool hhkb_via_command(uint8_t const *request, uint8_t *response) {
     if (id == HHKB_ID_LED_COLOUR || id == HHKB_ID_LED_COLOUR + 1) {
         if (request[0] == 0x08) response[3] = hhkb_get_led_style(id - HHKB_ID_LED_COLOUR);
         else if (request[0] != 0x07 || !hhkb_set_led_style(id - HHKB_ID_LED_COLOUR, request[3])) return false;
+        return true;
+    }
+#endif
+#ifdef BOARD_CHORD_KEY
+#define HHKB_ID_CHORD_KEY 37 /* the Fn chords' second key: 0 Ctrl, 1 the left Alt */
+    if (id == HHKB_ID_CHORD_KEY) {
+        if (request[0] == 0x08) response[3] = hhkb_get_chord_key();
+        else if (request[0] != 0x07 || request[3] > 1) return false;
+        else hhkb_set_chord_key(request[3]);
         return true;
     }
 #endif

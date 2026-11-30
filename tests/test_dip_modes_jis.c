@@ -11,6 +11,8 @@ int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) { return (int16_t)
 uint8_t dip_switch_read(void) { return dips; }
 static int last_blinks;
 void indicators_blink(uint8_t count) { last_blinks = count; }
+static uint8_t chord_key; /* VIA setting: 0 Ctrl, 1 Alt */
+uint8_t hhkb_get_chord_key(void) { return chord_key; }
 #include "dip_modes.c"
 
 #define FN (1U | (1U << 1))
@@ -41,7 +43,7 @@ int main(void) {
     boot(SW(2));
     assert(map(POS_CTRL, K_LCTL) == K_LANG2 && map(POS_FN_LEFT, MO(1)) == K_LCTL && map(POS_FN_LEFT, MO(3)) == K_LCTL);
     key(POS_FN_LEFT, true);
-    assert(hhkb_ctrl_held() && !hhkb_fn_held());
+    assert(hhkb_chord_mod_held() && !hhkb_fn_held());
     key(POS_FN, true);
     assert(key(POS_W, true) && key(POS_W, false) && s_mode == MODE_MAC);
     key(POS_FN, false);
@@ -74,6 +76,18 @@ int main(void) {
     assert(key(POS_W, true) && key(POS_W, false) && s_mode == MODE_WIN && last_blinks == 1);
     key(POS_FN_LEFT, false);
     key(POS_CTRL, false);
-    assert(!hhkb_fn_held() && !hhkb_ctrl_held());
+    assert(!hhkb_fn_held() && !hhkb_chord_mod_held());
+
+    // Chord key Alt with SW5 (the rest is in test_dip_modes.c): it follows the Alt to the left ◇.
+    chord_key = 1;
+    boot(SW(5));
+    key(POS_FN, true);
+    assert(!key(POS_LALT, true) && !hhkb_chord_mod_held());
+    assert(!key(POS_LALT, false));
+    assert(key(POS_LGUI, true) && hhkb_chord_mod_held());
+    assert(key(POS_W, true) && key(POS_W, false) && s_mode == MODE_MAC);
+    assert(key(POS_LGUI, false));
+    key(POS_FN, false);
+    chord_key = 0;
     return 0;
 }

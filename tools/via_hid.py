@@ -15,12 +15,25 @@ def is_bluetooth(d):
     return d.get("bus_type") == 2 or re.match(r"HHKB-Hybrid_\d", d["product_string"] or "") is not None
 
 
-def open_keyboard(required=True, wait=0.0):
-    """Open the keyboard's VIA interface, retrying for up to wait seconds; None if absent and not required."""
+def hid_module():
+    """hidapi's module. On Linux its hidraw backend: the default libusb backend reports usage page 0
+    for every interface and lists no Bluetooth devices, so the VIA interface can't be found."""
+    if sys.platform.startswith("linux"):
+        try:
+            import hidraw
+            return hidraw
+        except ImportError:
+            pass
     try:
         import hid
     except ImportError:
         sys.exit("run with: uv run --with hidapi python3 ...")
+    return hid
+
+
+def open_keyboard(required=True, wait=0.0):
+    """Open the keyboard's VIA interface, retrying for up to wait seconds; None if absent and not required."""
+    hid = hid_module()
     deadline = time.monotonic() + wait
     while True:
         # USB unless asked: the Hybrid's Bluetooth VIA interface refuses updates (hidapi bus type 2)
@@ -28,7 +41,11 @@ def open_keyboard(required=True, wait=0.0):
                 and PRODUCT in (d["product_string"] or "") and is_bluetooth(d) == BLUETOOTH]
         if devs:
             h = hid.device()
-            h.open_path(devs[0]["path"])
+            try:
+                h.open_path(devs[0]["path"])
+            except OSError as e:
+                hint = " (Linux: run with sudo or add the udev rule in docs/via.md)" if sys.platform.startswith("linux") else ""
+                sys.exit(f"found {PRODUCT} running ECK but could not open it: {e}{hint}")
             return h
         if time.monotonic() >= deadline:
             if required:

@@ -10,6 +10,8 @@ int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) { return (int16_t)
 uint8_t dip_switch_read(void) { return dips; }
 static int last_blinks;
 void indicators_blink(uint8_t count) { last_blinks = count; }
+static uint8_t chord_key; /* VIA setting: 0 Ctrl, 1 Alt */
+uint8_t hhkb_get_chord_key(void) { return chord_key; }
 #ifdef VIAL_ENABLE
 static int via_toggles;
 void via_mode_toggle(void) { via_toggles++; }
@@ -72,7 +74,7 @@ int main(void) {
     assert(!key(POS_CTRL, true));
     assert(!key(POS_W, true) && !key(POS_W, false));
     assert(!key(POS_FN, true));
-    assert(hhkb_fn_held() && hhkb_ctrl_held());
+    assert(hhkb_fn_held() && hhkb_chord_mod_held());
     assert(key(POS_W, true));
     assert(!key(POS_FN, false)); // Fn released before W: the release is still swallowed
     assert(key(POS_W, false));
@@ -81,7 +83,7 @@ int main(void) {
     assert(key(POS_W, true) && key(POS_W, false));
     assert(s_mode == MODE_HHK && last_blinks == 1); // DIPs select HHK, so the toggle returns to HHK
     assert(!key(POS_M, true) && !key(POS_M, false)); // Fn+Ctrl+M is no longer a chord
-    assert(!key(POS_CTRL, false) && !hhkb_ctrl_held());
+    assert(!key(POS_CTRL, false) && !hhkb_chord_mod_held());
     assert(!key(POS_W, true) && !key(POS_W, false));
     key(POS_FN, false);
     boot(SW(2)); // Mac DIPs: the toggle goes to Win, then back to Mac
@@ -104,6 +106,46 @@ int main(void) {
     assert(hhkb_fn_held() && key(POS_W, true) && key(POS_W, false) && s_mode == MODE_MAC);
     key(POS_CTRL, false);
     key(POS_LGUI, false);
+    // Chord key Alt (VIA setting): the chords take the left Alt, Ctrl is an ordinary key.
+    chord_key = 1;
+    boot(0);
+    key(POS_FN, true);
+    key(POS_CTRL, true);
+    assert(!hhkb_chord_mod_held() && !key(POS_W, true) && !key(POS_W, false));
+    key(POS_CTRL, false);
+    // Alt after Fn is held back; a chord keeps it from the host, press and release.
+    uint8_t r, c;
+    assert(key(POS_LALT, true) && hhkb_chord_mod_held());
+    assert(key(POS_W, true) && key(POS_W, false) && s_mode == MODE_MAC);
+    assert(key(POS_LALT, false)); /* events.c asks for it only for a key that is no chord */
+    // A key that is no chord gets the held-back Alt first, once; its release then passes.
+    assert(key(POS_LALT, true));
+    assert(dip_modes_take_withheld(&r, &c) && r * 15 + c == POS_LALT);
+    assert(!dip_modes_take_withheld(&r, &c));
+    assert(!key(POS_LALT, false));
+    key(POS_FN, false);
+    // Alt without Fn goes to the host as usual (and still counts for a later Fn chord).
+    assert(!key(POS_LALT, true) && !dip_modes_take_withheld(&r, &c));
+    key(POS_FN, true);
+    assert(key(POS_W, true) && key(POS_W, false) && s_mode != MODE_MAC);
+    key(POS_FN, false);
+    assert(!key(POS_LALT, false));
+    // SW5: the chord key follows the Alt to the left ◇.
+    boot(SW(5));
+    key(POS_FN, true);
+    assert(!key(POS_LALT, true) && !hhkb_chord_mod_held());
+    assert(!key(POS_LALT, false));
+    assert(key(POS_LGUI, true) && hhkb_chord_mod_held());
+    assert(key(POS_W, true) && key(POS_W, false) && s_mode == MODE_MAC);
+    assert(key(POS_LGUI, false));
+    key(POS_FN, false);
+    // SW4 makes the left ◇ Fn: the chord key stays on the Alt position.
+    boot(SW(4) | SW(5));
+    key(POS_LGUI, true);
+    assert(hhkb_fn_held() && key(POS_LALT, true) && hhkb_chord_mod_held());
+    assert(key(POS_LALT, false));
+    key(POS_LGUI, false);
+    chord_key = 0;
 #ifdef VIAL_ENABLE
     // Fn+Ctrl+V toggles VIA mode and is swallowed; V alone or with Fn only passes through.
     boot(0);

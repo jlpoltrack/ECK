@@ -14,11 +14,11 @@ ECK speaks the [VIA](https://www.usevia.app/) protocol (v3: keymap, macros, cust
 
 If Layer 0 shows blank keys, click Layer 1 and back (a VIA rendering race).
 
-**Linux:** if Chromium sees the keyboard (`cafe:4010`, a test ID) but VIA says it isn't responding, give the session access to its hidraw device, then replug, reload VIA and authorize the device:
+**Linux:** if Chromium sees the keyboard (`cafe:4010`, `4011` R3S, `4012` JIS; a test ID) but VIA says it isn't responding, give the session access to its hidraw devices (USB and Bluetooth; this also lets the `tools/` VIA commands run without `sudo`), then replug, reload VIA and authorize the device:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-hhkb-via.rules >/dev/null <<'EOF'
-SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="cafe", ATTRS{idProduct}=="4010", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="*:CAFE:401[012].*", TAG+="uaccess"
 EOF
 sudo udevadm control --reload-rules
 ```
@@ -31,6 +31,7 @@ A keyboard with no saved settings uses PFU's factory thresholds with custom cali
 
 - **Tapping term:** 50–500 ms (default 220). **Quick tap:** 0–500 ms (default 150; 0 disables).
 - **Actuation, hysteresis, Rapid Trigger press/release sensitivity:** 0.1–4.0 mm. **RT top dead zone:** 0.0–0.6 mm. Defaults: actuation 3.0 mm, hysteresis 0.4 mm. Millimetres map the calibrated signal range onto a nominal 4 mm travel; they are a scale, not a measurement (the sensor response is non-linear).
+- **Chord key** (HHKB): **Ctrl** (default, as PFU) or **Alt**, the key held with Fn for every chord (Mac/Win, VIA mode, Bluetooth), by position: the left Alt, or the left ◇ when SW5 swaps them (on the ANSI board not with SW4, which makes that ◇ Fn). With Alt, hold Fn first: Alt then waits for the next key, so a chord sends no Alt (Windows opens the menu bar on a lone Alt) and any other key gets Alt first. While Fn is held, that key does nothing alone (a Fn-layer mapping there is lost) and Ctrl is an ordinary key.
 - **LEDs PA8 and PA9:** Off, Debug heartbeat, Caps Lock, Fn layer, System 2, or Bluetooth status (Hybrid). Defaults: Caps Lock and Fn layer (Classic); Bluetooth status and Off (Hybrid).
 - **R3S indicators:** colour (red, green, yellow, blue, magenta, cyan, white) and brightness (5-25 %) for all four, default red at 20 %; the Simple Mode LED takes the LED modes above.
 
@@ -38,7 +39,7 @@ Scan rates are fixed, not settings: 1000 Hz over USB (JIS 500 Hz: its scan takes
 
 **Firmware** shows the version and, on the Hybrid, the Bluetooth connection timing the host granted (interval, latency, timeout; ECK asks for 7.5-15 ms, a Mac picks 15 ms).
 
-**Reset:** turn on **Allow settings reset**, then click **Reset all settings**: every setting above returns to its default, and custom calibration and System 2 are cleared; the keymap, macros, Vial entries, Bluetooth pairings and USB/Bluetooth choice stay. The keyboard restarts. The toggle is off again after any restart. It does nothing if the settings area holds data that isn't ECK's.
+**Reset:** turn on **Allow settings reset**, then click **Reset all settings**: every setting above returns to its default (chord key Ctrl), and custom calibration and System 2 are cleared; the keymap, macros, Vial entries, Bluetooth pairings and USB/Bluetooth choice stay. The keyboard restarts. The toggle is off again after any restart. It does nothing if the settings area holds data that isn't ECK's.
 
 **Systems:** assign **System 1** (`0x7E00`) or **System 2** (`0x7E01`) to switch between layers 0/1 and 2/3. Put each selector where the other system can reach it.
 

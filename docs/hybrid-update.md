@@ -2,7 +2,7 @@
 
 # Hybrid: install, update, go back to stock
 
-The Hybrid has two chips: the STM32 (keyboard, USB) and the nRF52 (Bluetooth). One `.hfb` (`./build.sh hybrid`, or from a release) carries both. Every step runs over USB and was tested end to end on a PD-KB800BS. You need `dfu-util` (e.g. `brew install dfu-util`) and `uv`. The [web flasher](https://jlpoltrack.github.io/ECK/) does the same from a page, but hasn't been run on a keyboard yet.
+The Hybrid has two chips: the STM32 (keyboard, USB) and the nRF52 (Bluetooth). One `.hfb` (`./build.sh hybrid`, or from a release) carries both. Every step runs over USB and was tested end to end on a PD-KB800BS (install also by a user on a JIS PD-KB820WS, from Linux). You need `dfu-util` (e.g. `brew install dfu-util`) and `uv`. On Linux, run the tools with `sudo`: they open the keyboard's HID interfaces and ST's DFU loader. The [web flasher](https://jlpoltrack.github.io/ECK/) does the same from a page, but hasn't been run on a keyboard yet.
 
 ## 1. First install (from stock)
 

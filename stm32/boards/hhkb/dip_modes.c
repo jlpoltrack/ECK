@@ -1,10 +1,11 @@
 /* Stock HHKB DIP switch behaviour for SW1-SW5, applied to the default keycodes at the
  * affected positions so VIA remaps keep working. SW6 is handled by dip_switch.c.
- * Also tracks the physical Fn and Ctrl keys for the keymap-independent chords. */
+ * Also tracks the physical Fn and chord keys (Ctrl or Alt) for the keymap-independent chords. */
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "dip_switch.h"
+#include "ec_settings.h"
 #include "events.h"
 #include "hhkb_positions.h"
 #include "keys.h"
@@ -106,7 +107,11 @@ static bool held(unsigned pos) { return (s_held >> (pos & 63)) & 1U; }
 
 /* Fn: either Fn key, the left one unless SW2 makes it Ctrl. */
 bool hhkb_fn_held(void) { return held(POS_FN) || (!dip_on(DIP_SW2) && held(POS_FN_LEFT)); }
-bool hhkb_ctrl_held(void) { return held(dip_on(DIP_SW2) ? POS_FN_LEFT : POS_CTRL); }
+/* The chord key: Ctrl (the left Fn with SW2), or the left Alt (the left ◇ with SW5). */
+static unsigned chord_mod_pos(void) {
+    if (hhkb_get_chord_key()) return dip_on(DIP_SW5) ? POS_LGUI : POS_LALT;
+    return dip_on(DIP_SW2) ? POS_FN_LEFT : POS_CTRL;
+}
 #else
 static uint64_t s_held;
 static uint64_t s_swallowed; /* chord keys whose release is swallowed too */
@@ -117,23 +122,53 @@ static bool held(unsigned pos) { return (s_held >> pos) & 1U; }
 
 /* Fn: the Fn key, or the left ◇ when SW4 makes it Fn. */
 bool hhkb_fn_held(void) { return held(POS_FN) || (dip_on(DIP_SW4) && held(POS_LGUI)); }
-bool hhkb_ctrl_held(void) { return held(POS_CTRL); }
+/* The chord key: Ctrl, or the left Alt (the left ◇ with SW5, unless SW4 makes that ◇ Fn). */
+static unsigned chord_mod_pos(void) {
+    if (hhkb_get_chord_key()) return dip_on(DIP_SW5) && !dip_on(DIP_SW4) ? POS_LGUI : POS_LALT;
+    return POS_CTRL;
+}
 #endif
 
-/* Fn+Ctrl+W toggles Mac mode and Win mode (HHK if SW1/SW2 select HHK), blinking 2 or 1 times;
- * Fn+Ctrl+V toggles VIA mode (Vial builds). Those presses never reach the host. */
+bool hhkb_chord_mod_held(void) { return held(chord_mod_pos()); }
+
+/* Alt as chord key, pressed after Fn: held back so a chord leaves no lone Alt (Windows opens the menu bar).
+ * The next non-chord key gets it first (dip_modes_take_withheld); released before that, the host never sees it. */
+static bool s_withheld, s_withheld_sent;
+static uint8_t s_withheld_row, s_withheld_col;
+
+bool dip_modes_take_withheld(uint8_t *row, uint8_t *col) {
+    if (!s_withheld || s_withheld_sent) return false;
+    s_withheld_sent = true;
+    *row = s_withheld_row;
+    *col = s_withheld_col;
+    return true;
+}
+
+/* Fn+chord key+W toggles Mac mode and Win mode (HHK if SW1/SW2 select HHK), blinking 2 or 1 times;
+ * Fn+chord key+V toggles VIA mode (Vial builds). Those presses never reach the host. */
 bool dip_modes_matrix_change(uint8_t row, uint8_t col, bool pressed) {
     int16_t pos = keyboard_get_flat_key_index(row, col);
     if (pos < 0 || pos >= POS_LIMIT) return false;
     uint64_t bit = POS_BIT(pos);
     if (!pressed) {
         s_held &= ~bit;
+        if (s_withheld && row == s_withheld_row && col == s_withheld_col) {
+            s_withheld = false;
+            return !s_withheld_sent; /* the host saw no press: no release either */
+        }
         if (!(s_swallowed & bit)) return false;
         s_swallowed &= ~bit;
         return true;
     }
     s_held |= bit;
-    if (!hhkb_fn_held() || !hhkb_ctrl_held()) return false;
+    if (hhkb_get_chord_key() && (unsigned)pos == chord_mod_pos() && hhkb_fn_held()) {
+        s_withheld = true;
+        s_withheld_sent = false;
+        s_withheld_row = row;
+        s_withheld_col = col;
+        return true;
+    }
+    if (!hhkb_fn_held() || !hhkb_chord_mod_held()) return false;
     if (pos == POS_W) {
         s_mode = s_mode != MODE_MAC ? MODE_MAC : (s_dip_mode == MODE_HHK) ? MODE_HHK : MODE_WIN;
         indicators_blink(s_mode == MODE_MAC ? 2 : 1);

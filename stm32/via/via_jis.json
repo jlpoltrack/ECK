@@ -63,6 +63,37 @@
           ]
         },
         {
+          "label": "Chords",
+          "content": [
+            {
+              "label": "Chord key",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Ctrl",
+                  0
+                ],
+                [
+                  "Alt",
+                  1
+                ]
+              ],
+              "content": [
+                "id_hhkb_chord_key",
+                0,
+                37
+              ]
+            },
+            {
+              "label": "With Alt",
+              "type": "label",
+              "content": [
+                "Press Fn first. While Fn is held, Alt alone does nothing and Ctrl is an ordinary key."
+              ]
+            }
+          ]
+        },
+        {
           "label": "Calibration",
           "content": [
             {
