@@ -47,18 +47,18 @@ Both CRCs: reflected polynomial `0x8408`, initial `0xFFFF`, no final XOR.
 
 ## Flash and RAM usage
 
-Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At 2026-11-21 (with Vial, which adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
+Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.9.2 (2026-12-01; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
 
 | Variant | Bank 2 image | RAM at link time |
 | --- | --- | --- |
-| Hybrid | 49,756 bytes (75.9 %) | 15,672 bytes (76.5 %) |
-| Classic, Type-S | 41,304 bytes (63.0 %) | 14,704 bytes (71.8 %) |
-| Realforce R3S | 42,260 bytes (64.5 %) | 17,464 bytes (85.3 %) |
+| Hybrid | 53,000 bytes (80.9 %) | 15,924 bytes (77.8 %) |
+| Classic, Type-S | 41,816 bytes (63.8 %) | 14,620 bytes (71.4 %) |
+| Realforce R3S | 42,404 bytes (64.7 %) | 17,400 bytes (85.0 %) |
 
 RAM is the static layout (RAM code, `.data`, `.bss` with all task stacks; FreeRTOS has no heap) plus the 1 KB reserved for the interrupt stack (static worst case ~720 B, [bench.md](bench.md#stack-sizes)). That stack grows down from the top of RAM into everything unused (3 KB+ more); task stacks are fixed arrays in `.bss`, sized from `tools/stack_depth.py` worst cases.
 
 ## CI and releases
 
-[CI](../.github/workflows/ci.yml) runs on every push and pull request (except pushes that change only docs, Markdown or images) with the Arm GNU Toolchain 15.3.Rel2 (SHA-256 pinned, cached), the same compiler as bench builds: host tests, then clean builds of all three variants (fetching the nRF5 SDK, SHA-256 checked, so the Hybrid `.hfb` is built), the two JIS variants and the boot stub (`make -C stm32/boot`). Each run uploads the Hybrid images and the JIS images (with `via_jis.json`) as artifacts.
+[CI](../.github/workflows/ci.yml) runs on every push and pull request (except pushes that change only docs, Markdown or images) with the Arm GNU Toolchain 15.3.Rel2 (SHA-256 pinned, cached), the same compiler as bench builds: host tests, then clean builds of the three ANSI HHKB variants (fetching the nRF5 SDK, SHA-256 checked, so the Hybrid `.hfb` is built), the two JIS variants, the R3S and the boot stub (`make -C stm32/boot`). Each run uploads the Hybrid images and the JIS images (with `via_jis.json`) as artifacts.
 
-A `v*` tag also publishes a GitHub release with the three ANSI `.hfb` files, the two JIS `.hfb` files and `via_jis.json`, the R3S `.rfb` and `r3s_via.json`, `hybrid_boot.bin` and `eck-web-flasher-<tag>.zip` (the web flasher with those images, built by `tools/web_bundle.sh`; serve it with e.g. `python3 -m http.server`). `.github/workflows/pages.yml` then publishes the web flasher with that release's images to <https://jlpoltrack.github.io/ECK/>; run it from the Actions tab to republish.
+A `v*` tag also publishes a GitHub release with the three ANSI `.hfb` files, the two JIS `.hfb` files and `via_jis.json`, `via.json`, the R3S `.rfb` and `r3s_via.json`, `hybrid_boot.bin`, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `eck-web-flasher-<tag>.zip` (the web flasher with those images, built by `tools/web_bundle.sh`; serve it with e.g. `python3 -m http.server`). `.github/workflows/pages.yml` then publishes the web flasher with that release's images to <https://jlpoltrack.github.io/ECK/>; run it from the Actions tab to republish.

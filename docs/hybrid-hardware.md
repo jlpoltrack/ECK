@@ -99,7 +99,7 @@ As ECK configures them; "stock" items come from PFU's firmware.
 | PA15 | Link CS to nRF52 P0.22 | Output, high idle (GPIO) | `hybrid_ble.c` |
 | PB0, PB1, PB2, PB10 | Row strobes 0-3 | Output, low = selected | `classic_matrix.c` |
 | PB3 / PB4 / PB5 | SPI1 SCK (board pull-up, tested) / MISO / MOSI to P0.25 / P0.24 / P0.23 | AF0 | `hybrid_ble.c` |
-| PB6 | To nRF52 P0.18 (stock: attention pulse) | Output, low; high while the nRF52 starts = recovery mode | `ble_link.h` |
+| PB6 | To nRF52 P0.18 (stock: attention pulse) | Output, low; high while the nRF52 starts = recovery mode | `common/ble_link.h` |
 | PB7, PB8, PB9 | Battery detector outputs, low = below threshold 1/2/3 | Input, no pull | `hybrid_power.c` |
 | PB11 | Unused fifth row slot (stock) | Unused | stock code |
 | PB12-PB14 | Mux address (column & 7) | Output | `classic_matrix.c` |
@@ -166,9 +166,8 @@ PC14 stays high while the keyboard is on.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Scan rates | Fixed: 1000 Hz on USB, 250 Hz on Bluetooth, paced by TIM2 | `ec_settings.c`, `matrix.c` |
-| Hybrid default | 1000 Hz USB, 250 Hz Bluetooth | `hybrid_ble.c` |
-| During an nRF52 update | 50 Hz | `classic_matrix.c` |
+| Scan rates | Fixed: 1000 Hz on USB (JIS 500 Hz), 250 Hz on Bluetooth, paced by TIM2 | `ec_settings.c`, `matrix.c` |
+| During an nRF52 or Bluetooth update | 50 Hz | `ec_settings.c` |
 | Idle stage | 50 Hz, STOP between scans, after 5 s without key changes (batteries, Bluetooth) | `matrix.c` |
 | USB sleep | 50 Hz without STOP while the host has suspended USB (USB output; every model); full rate again on resume | `matrix.c`, `ec_settings.c` |
 | Rest / press levels | Rest 25-690 counts; factory press thresholds 1560-2190 | measured |

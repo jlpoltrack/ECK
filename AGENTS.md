@@ -25,7 +25,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
 ## Build and test
 
-- `./build.sh hybrid|classic|type_s [-c] [-d DEFS]`; bench build `-d HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS`. Hybrid `.hfb` needs nRF5 SDK 17.1.1: `$NRF5_SDK_ROOT`, else `../../SDKs/nRF5_SDK_17.1.1`, else `../nRF5_SDK_17.1.1` (CI).
+- `./build.sh hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s [-c] [-d DEFS]`; bench build `-d HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS`. Hybrid `.hfb` needs nRF5 SDK 17.1.1: `$NRF5_SDK_ROOT`, else `../../SDKs/nRF5_SDK_17.1.1`, else `../nRF5_SDK_17.1.1` (CI).
 - `tests/run_all_tests.sh`. Modules built against `tests/*_mocks/`: a new `#include` needs a mock header.
 - Warning-free (`-Wall -Wextra`); fix causes.
 - **One compiler: Arm GNU Toolchain 15.3.Rel2** on bench and CI (`ci.yml` pins it). Change both together, then re-measure `noise` and rest readings. Reason: releases come from CI; compilers shift scan timing.
@@ -33,7 +33,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 - **Shared-code changes for a new board leave HHKB binaries hash-identical** (no HHKB release needed): keep HHKB code under `#if` where a generic form compiles differently; macros, not inline functions, for HHKB hardware writes. Reason: R3S work (2026-11-17).
 - **Board code in `stm32/boards/<board>/`**; shared code reads board facts only via `board_config.h`. Keep `target_sources` order in `stm32/CMakeLists.txt`: it sets link order and so every binary.
 - **Every change to a shipped binary gets a version bump**; ask the owner when the level is unclear. Reason: owner (2026-11-17), so the reported version identifies the firmware.
-- **History: one commit per release.** Each bump squashes commits since the last tag into `ECK vX.Y.Z: <summary>`, tags, force-pushes `main` and the tag; first `git bundle create backups/git-history/<date>.bundle --all`. Reason: owner wants a short history. No `Co-Authored-By` trailers (owner).
+- **History: one commit per release.** Commit work between releases as normal commits; each bump squashes commits since the last tag into `ECK vX.Y.Z: <summary>`, tags, force-pushes `main` and the tag; first `git bundle create backups/git-history/<date>.bundle --all`. Reason: owner wants a short history. No `Co-Authored-By` trailers (owner).
 - nRF52 build changes need a CI run: GNU make 4 leaks "Entering directory" into the SDK link (`build.sh` passes `--no-print-directory`), macOS make 3.81 doesn't; sandboxes may refuse fresh SDK archives.
 - While another job uses `build/`, build a `git archive` copy in a sibling folder (set `NRF5_SDK_ROOT`), then delete it. Reason: shared `build/` clobbers.
 
@@ -42,7 +42,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 - Assembled keyboard, no SWD or PPK2; the owner types on it. Flash and measure over USB without asking; never ask for keypresses (if truly needed, run the recorder ~40 s and tell the owner to start right away). Tools needing SWD (case open): ask first.
 - Wrap USB/probe commands in `timeout`; check long commands within 30 s. After any flash, confirm the keyboard is back on USB.
 - Back up before risky flashes (EEPROM layout, storage code): `hybrid_update.py backup backups/<name>/`.
-- **Before tagging a release, run `tools/bench/release_check.py --perf --nrf`** (~2.5 min); first tell the owner not to use the keyboard and wait for their go. Reason: typing skews measurements and failed the EEPROM check once (2026-11-17).
+- **Before tagging a release, run `tools/bench/release_check.py --perf --nrf`** (~3 min); first tell the owner not to use the keyboard and wait for their go. Reason: typing skews measurements and failed the EEPROM check once (2026-11-17).
 - Tell the owner before tests that light LEDs (`--recovery`).
 - **Never commit raw EEPROM dumps or print the macro area**: the owner's macro may be a password. Use `tools/scrub_eeprom_fixture.py`; report only address ranges.
 - Bench scripts close their HID handle before running another tool that opens the keyboard, or it fails.
@@ -69,6 +69,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
 - **Rerun `tools/gen_layer_svg.py` after changing the HHKB default keymap, a chord, DIP switch behaviour or an LED pattern; `tools/gen_r3s_led_svg.py` after R3S LED driver changes; `tools/make_jis_via_json.py` after changing `stm32/via/via.json`.** Reason: the `docs/*.svg` (and `-jis` versions) are the user-facing pictures, `via_jis.json` is generated (2026-11-19).
 - Open items live only in [docs/deferred.md](docs/deferred.md); **review the whole file every release** (drop done items, move shipped facts to their reference doc, bump "up to vX.Y.Z"). Reason: stale across v0.5.0-v0.6.1 (2026-11-20).
+- **Each release, check the docs against `git diff <last tag>`:** every changed setting, chord, tool or flag is right where its doc describes it, and refresh the size table in `docs/build.md` (`arm-none-eabi-size -A`). Reason: a docs review found claims stale since v0.6.0 (2026-12-01).
 - **One home per fact:** guides link to reference docs (`build.md`, `hybrid-hardware.md`, `bench.md`). Reason: docs had grown to 19k words of repeats (cut to 11k, 2026-11-16).
 
 ## Learnings

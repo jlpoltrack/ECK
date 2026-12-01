@@ -12,10 +12,20 @@ Shared helpers: `tools/via_hid.py` (find the keyboard, VIA requests; also used b
 | --- | --- |
 | `key_depth.py` | Per-key sensor readings over VIA: live depth, rest noise map, recorded presses, calibration, scan time. Needs a build with `HHKB_ADC_DIAGNOSTICS` (`./build.sh hybrid -d HHKB_ADC_DIAGNOSTICS`). |
 | `release_check.py` | One-command check before a release: backs up, builds, flashes, then checks version, USB serial, nRF52 status, VIA keymap and EEPROM persistence; `--perf` adds scan time and noise on a diagnostics build, `--nrf` the nRF52 update and recovery round trip. |
-| `eeprom_save_test.py` | Changes a setting, the Bluetooth scan rate and a key over VIA, checks they survive resets, restores them (no keypresses; prints address ranges only). |
+| `eeprom_save_test.py` | Changes a hold-tap setting, the Vial combo term and a layer-3 key over VIA, checks they survive a reset, restores them (no keypresses; prints address ranges only). |
+| `settings_reset_check.py` | Checks VIA's Reset all settings (IDs 32, 33), then restores the EEPROM from a fresh `hybrid_update.py backup`. |
+| `vial_check.py` | Checks a Vial build: serial, protocol versions, definition, entries and QMK settings round trips; restores what it changes. |
+| `ble_raw_check.py` | Times VIA round trips over Bluetooth and checks each reply matches its request. |
+| `ble_reconnect.py` | Times Bluetooth reconnection after the power switch is cycled (the owner switches it). |
 | `via_keymap_check.py` | Checks KC_NO/KC_TRNS and modifier round trips and the VIA keymap reset (0x06), then restores the keymap. |
 | `via_macros.py` | Reads, writes or clears the VIA macro buffer. `get` prints macro contents, which may hold a password: don't run it on a keyboard with real macros. |
+
+## Host only
+
+| Tool | Purpose |
+| --- | --- |
 | `rt_noise_sim.c` | Feeds recorded rest noise through the firmware's Rapid Trigger code to count false toggles per sensitivity. |
+| `boot_stub_emu.py` | Emulates the Hybrid boot stub's decisions ([stm32/boot](../../stm32/boot/README.md)). |
 
 ## Bench (case open)
 
@@ -34,6 +44,7 @@ Shared helpers: `tools/via_hid.py` (find the keyboard, VIA requests; also used b
 | `nrf_ram_watch.py` | Logs changes in an nRF52 RAM window, without halting it. |
 | `nrf_spi_trace.py` | Traces PFU's own nRF52 app on the link (stock firmware only). |
 | `ram_diff.py` | Finds STM32 RAM that a USB request changes. |
+| `ble_probe.py` | Bluetooth throughput probe over the VIA interface; needs the nRF52 built with `ble_probe_nrf52.patch`, not a release. |
 | `rtt_dump.py` | Dumps a SEGGER RTT buffer over SWD (nRF52 app built with `make NRF_LOG=1`). |
 
 SWD notes for this board (pads, the nRF52 vias, never letting pyOCD auto-unlock the nRF52) are in `docs/hybrid-hardware.md` (section 6).

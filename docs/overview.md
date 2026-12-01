@@ -12,7 +12,7 @@ Open firmware for the HHKB Professional Hybrid and Hybrid Type-S, Classic and Cl
 - Scan rate 1000 Hz over USB (JIS 500 Hz; stock: about 50 Hz), 250 Hz over Bluetooth, 50 Hz while the computer sleeps; fixed, not settings.
 - PFU's factory thresholds by default, or per-key calibration with adjustable actuation point and hysteresis.
 - Rapid Trigger (off by default) with separate press and release sensitivity.
-- Mod-Tap and Layer-Tap with tapping term, permissive hold, tap preference and quick tap.
+- Mod-Tap and Layer-Tap with tapping term, permissive hold and quick tap.
 - Two base/Fn layer pairs (System 1 and System 2 keycodes).
 - Two LEDs, each assignable in VIA.
 - DIP switches SW1–SW5 as stock ([details](config.md#dip-switches)); SW6 is Bank 1 recovery on the Classic ([SW6 recovery](backup-restore.md#sw6-recovery)) and auto power-off on the Hybrid.
