@@ -1,11 +1,11 @@
 # Agent guide: ECK
 
-Rules and lessons for AI agents (and people) working in this repo. Layout and build basics: [README.md](README.md); details: [docs/](docs/) (bench commands and numbers: [docs/bench.md](docs/bench.md)). Each rule states its scope and reason; delete a rule when its reason no longer holds.
+Rules and lessons for AI agents (and people) working in this repo. Layout and build basics: [README.md](README.md); details: [docs/](docs/) (bench commands and numbers: [docs/bench.md](docs/bench.md)). Each rule states scope and reason; delete a rule when its reason no longer holds.
 
 ## Scope and ownership
 
 - **Keep Classic and Hybrid code paths as alike as possible;** differ only where hardware forces it (Classic has no power switch, so SW6 is its recovery). Reason: owner (2026-11-17); the Classic can't be tested, so shared paths keep it working.
-- **Hybrid is tested (Hybrid JIS, `hybrid_jis` under `HHKB_JIS`, only by a user: issue #2, 2026-11-28); Classic, Type-S and Classic Type-S JIS (`type_s_jis`) are compile-only.** Keep them warning-free and don't change their behaviour-only paths (e.g. SW6 Bank 2 erase in `stm32/boards/hhkb/dip_switch.c`). Shared code may change for all. Reason: the owner has only an ANSI Hybrid.
+- **Hybrid and R3S are tested; Hybrid JIS (`hybrid_jis` under `HHKB_JIS`) only by a user (issue #2, 2026-11-28); Classic, Type-S and Classic Type-S JIS (`type_s_jis`) are compile-only.** Keep them warning-free and don't change their behaviour-only paths (e.g. SW6 Bank 2 erase in `stm32/boards/hhkb/dip_switch.c`). Shared code may change for all. Reason: the owner has only an ANSI Hybrid and an R3S.
 - **Keep `THIRD_PARTY_NOTICES.md` current** when firmware links new third-party code. Reason: Nordic, ST and SEGGER licences require it; CI ships it with releases.
 - **Commit as `41841496+jlpoltrack@users.noreply.github.com`** (`git config core.hooksPath tools/git_hooks`: `pre-push` refuses other emails). Reason: public-facing; real email scrubbed from history 2026-11-16.
 - **Vial and VIA:** releases build with Vial on every board (`ECK_VIAL` default ON; `VIAL_ENABLE` kept so VIA-only builds work). Reports VIA protocol 9 for Vial; Fn+Ctrl+V (VIA mode until restart) reports 12 for usevia.app's HHKB Settings. Reason: owner (2026-11-18); Vial accepts only 9. Fresh defaults: factory thresholds, Rapid Trigger off.
@@ -17,7 +17,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
 - EEPROM magics: `VIAL` record tag (`EEPROM_VIAL_ADDR`), `ECK3` keymap slot tag, `CMIT`, `HKCx` settings records, settings words, nRF52 bond slot tag. To change one, keep reading the old value and rewrite it (as `hhkb_keymap_storage.c` does for `ECK2`).
 - Vial keyboard IDs (`BOARD_VIAL_UID`): `.vil` files record it.
-- Bluetooth updates: `STAGE_MAGIC` and the header at `0x0800FF80` (`bank1_stage.h`; installed boot stubs read them), the update service usage `0xFF60`/`0x62` and protocol `0xE6` (tools and the web flasher match them), `KEYBOARD_NAME` (the STM32 checks staged images for it).
+- Bluetooth updates: `STAGE_MAGIC` and the header at `0x0800FF80` (`bank1_stage.h`; installed boot stubs read them), the update service usage `0xFF60`/`0x62` and its packet marker `UPD_CMD` `0xE6` (tools and the web flasher match them), `KEYBOARD_NAME` (the STM32 checks staged images for it).
 - "HHKB" in the USB product string: `hybrid_update.py` and bench tools match it.
 - **USB serial = `vial:f64c2b3c-` + chip unique ID, constant across versions.** Reason: Chrome ties WebHID permission (Windows its driver) to the serial; a version serial lost the keyboard after every web update (2026-11-17). VIA setting 28 reports the version.
 - **EEPROM keymaps hold internal 32-bit keycodes:** never change an existing value's meaning; use unused values or flag bits (K_NULL = 0x01, `HT_MODS_FLAG` bit 23). Reason: saved keymaps would silently change.
@@ -25,9 +25,9 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
 ## Build and test
 
-- `./build.sh hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s [-c] [-d DEFS]`; bench build `-d HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS`. Hybrid `.hfb` needs nRF5 SDK 17.1.1: `$NRF5_SDK_ROOT`, else `../../SDKs/nRF5_SDK_17.1.1`, else `../nRF5_SDK_17.1.1` (CI).
-- `tests/run_all_tests.sh`. Modules built against `tests/*_mocks/`: a new `#include` needs a mock header.
-- Warning-free (`-Wall -Wextra`); fix causes.
+- `./build.sh <variant> [-c] [-d DEFS]` and the nRF5 SDK lookup: [README](README.md#build-test-flash), [docs/build.md](docs/build.md). Bench build: `-d HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS`.
+- `tests/run_all_tests.sh`. Modules are built against `tests/mocks/`, `tests/hhkb_mocks/` and `tests/usb_mocks/`: a new `#include` needs a mock header.
+- Warning-free under `-Wall -Wextra`; fix causes.
 - **One compiler: Arm GNU Toolchain 15.3.Rel2** on bench and CI (`ci.yml` pins it). Change both together, then re-measure `noise` and rest readings. Reason: releases come from CI; compilers shift scan timing.
 - **Refactors prove binaries unchanged:** `tools/build_hashes.sh` on a `git archive HEAD` copy and the working tree; every `.bin` hash matches (`.hfb` lines differ when only one tree has `nrf52/_build`).
 - **Shared-code changes for a new board leave HHKB binaries hash-identical** (no HHKB release needed): keep HHKB code under `#if` where a generic form compiles differently; macros, not inline functions, for HHKB hardware writes. Reason: R3S work (2026-11-17).
@@ -55,7 +55,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 - **Hybrid timing never uses counted loops**; SysTick delays. Reason: flash prefetch changed loop timing and broke Bluetooth.
 - After compiler-flag or hot-path changes, re-measure `noise` and per-key rest readings: scan speed moves them.
 - **Data EEPROM writes go through `eeprom_write_word`** (`stm32/platform/eeprom.c`). Reason: tasks locked the EEPROM under each other. Exceptions: Classic SW6 erase, before the scheduler; the Hybrid boot stub's boot tags, before the app runs.
-- **Task stack depth is `sizeof(stack) / sizeof(StackType_t)`, never a literal.** Reason: a stale `512` reset-looped v0.4.4 until DFU flash (2026-11-17).
+- **Task stack depth is `sizeof(stack) / sizeof(StackType_t)` or the macro that sizes the array (`TASK_STACK_*`), never a separate literal.** Reason: a stale `512` reset-looped v0.4.4 until DFU flash (2026-11-17).
 - **Never read a struct through a `uint32_t *` cast** (strict aliasing): `memcpy`. Reason: GCC dropped stores, corrupting a saved settings record (2026-11-16).
 - Unrecoverable errors call `platform_system_reset()`. Reason: a hung Hybrid on batteries needs them pulled.
 - `hybrid_update.py stm32` refuses unless Bank 1 holds the boot stub (`--force`). Reason: otherwise a failed write has no USB recovery.
@@ -74,4 +74,4 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
 ## Learnings
 
-Record each lesson in its section above, or in the doc that owns the fact, with scope and reason; delete those whose reason is gone.
+Record each lesson in its section above, or in the doc that owns the fact, with scope and reason.
