@@ -9,7 +9,7 @@ The Hybrid has two chips: the STM32 (keyboard, USB) and the nRF52 (Bluetooth). O
 PFU's own updater installs both chips. Keep the keyboard plugged in until the tool says the Bluetooth wait is over (~15 s):
 
 ```sh
-uv run --with hidapi python3 tools/hhkb_flasher.py build/hybrid/hhkb_ec_hybrid.hfb
+uv run --with hidapi python3 tools/hhkb_flasher.py build/hybrid/eck_hybrid.hfb
 ```
 
 Then replace PFU's updater in Bank 1 with ECK's boot stub, which enables updates and recovery over USB (`--stub FILE` picks another stub image):
@@ -26,7 +26,7 @@ uv run --with hidapi python3 tools/hybrid_update.py boot
 With ECK running, `hybrid_update.py` switches the keyboard into the right mode itself:
 
 ```sh
-H=build/hybrid/hhkb_ec_hybrid.hfb
+H=build/hybrid/eck_hybrid.hfb
 uv run --with hidapi python3 tools/hybrid_update.py stm32 $H   # keyboard firmware, ~30 s
 uv run --with hidapi python3 tools/hybrid_update.py nrf $H     # Bluetooth firmware, ~40 s
 ```
@@ -72,7 +72,7 @@ If ECK doesn't start, **take the batteries out, then hold the power switch while
 If Bluetooth is broken but USB works, stage an image through the nRF52's recovery mode, which starts without Bluetooth:
 
 ```sh
-uv run --with hidapi python3 tools/hybrid_update.py nrf --recovery build/hybrid/hhkb_ec_hybrid.hfb
+uv run --with hidapi python3 tools/hybrid_update.py nrf --recovery build/hybrid/eck_hybrid.hfb
 ```
 
 Only SWD recovers a power loss during the few seconds Bank 1 is written, or an nRF52 app too broken to reach recovery mode.

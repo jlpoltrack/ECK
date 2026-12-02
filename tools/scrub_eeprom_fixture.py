@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replace the VIA macro text in a Hybrid data-EEPROM dump with dummy text, keeping slots valid.
 
-Usage: scrub_eeprom_fixture.py <in.bin> <out.bin>. Layout: stm32/via/hhkb_keymap_storage.c (keymap slots).
+Usage: scrub_eeprom_fixture.py <in.bin> <out.bin>. Layout: stm32/via/eck_keymap_storage.c (keymap slots).
 """
 import struct
 import sys

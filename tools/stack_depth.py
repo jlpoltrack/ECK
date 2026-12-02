@@ -4,7 +4,7 @@
 Usage: stack_depth.py BUILD_DIR [--indirect F1,F2] [--skip F1,F2] FUNCTION [FUNCTION ...]
   --indirect  functions that indirect calls (function pointers) may reach, e.g. TinyUSB's class driver
   --skip      functions to leave out of every chain (e.g. debug output that is off in normal use)
-Build first, e.g.: cmake -S stm32 -B DIR -DHHKB_VARIANT=hybrid \\
+Build first, e.g.: cmake -S stm32 -B DIR -DECK_VARIANT=hybrid \\
     -DCMAKE_C_FLAGS="-fstack-usage -fcallgraph-info=su" && cmake --build DIR
 Prints the deepest call chain with each frame. Indirect calls, recursion and functions without
 stack data (assembly, libgcc, libc) are listed, since the total can't include them.

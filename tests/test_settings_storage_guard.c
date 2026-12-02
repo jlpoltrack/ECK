@@ -10,7 +10,7 @@ static void set_magic(uint8_t *p, uint32_t value) {
     p[3] = value >> 24;
 }
 static bool writable(uint8_t *bytes) {
-    return hhkb_settings_region_writable(bytes, 264, 248, 260, 264);
+    return eck_settings_region_writable(bytes, 264, 248, 260, 264);
 }
 int main(void) {
     uint8_t bytes[264] = {0};

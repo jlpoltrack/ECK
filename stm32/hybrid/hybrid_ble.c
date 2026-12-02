@@ -8,7 +8,7 @@
 #include "hhkb_positions.h"
 
 #include <string.h>
-#include "matrix_scan.h" /* hhkb_get_debug_flag */
+#include "matrix_scan.h" /* eck_get_debug_flag */
 #include "usb_descriptors.h"
 
 #include "FreeRTOS.h"
@@ -34,7 +34,7 @@
 /* While a host is connected, so a VIA request waits at most this long: Vial gives up after
  * 500 ms, and the Mac's slave latency alone can hold the request ~330 ms (~1-2 % battery). */
 #define POLL_BLE_MS 50U
-#define INSTALL_QUIET_MS 30000U /* as NRF_INSTALL_QUIET_MS for USB updates (hhkb_via_controls.c) */
+#define INSTALL_QUIET_MS 30000U /* as NRF_INSTALL_QUIET_MS for USB updates (eck_via_controls.c) */
 #define ACK_POLLS 20U       /* status polls per send attempt */
 #define SEND_ATTEMPTS 10U
 
@@ -523,7 +523,7 @@ static void link_task(void *arg) {
         link_watchdog();
         if (xTaskGetTickCount() - stats_at >= pdMS_TO_TICKS(1000)) {
             stats_at = xTaskGetTickCount();
-            if (hhkb_get_debug_flag(DEBUG_FLAG_RATE))
+            if (eck_get_debug_flag(DEBUG_FLAG_RATE))
                 debug_console_printf("[LINK] frames=%lu bad=%lu lost=%lu ready=%u\r\n", (unsigned long)s_stat_frames,
                                      (unsigned long)s_stat_bad, (unsigned long)s_stat_lost, (unsigned)s_ready);
         }
@@ -722,7 +722,7 @@ bool hid_alt_send_consumer(uint16_t usage) {
 
 #define VIA_CUSTOM_SET 0x07
 #define VIA_BOOTLOADER_JUMP_ID 0x0B
-#define VIA_ID_NRF_UPDATE 30 /* hhkb_via_controls.c */
+#define VIA_ID_NRF_UPDATE 30 /* eck_via_controls.c */
 
 /* Over Bluetooth, VIA can't update the nRF52 (it stops the radio carrying the update) or jump
  * to the bootloader (it needs USB): those get VIA's "unhandled" reply. */
@@ -961,7 +961,7 @@ void hybrid_ble_early_init(void) {
     settings_load();
     s_queue = xQueueCreateStatic(sizeof(s_queue_buf) / sizeof(link_msg_t), sizeof(link_msg_t), s_queue_buf,
                                  &s_queue_ctl);
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
     stack_diag_register(STACK_DIAG_BLE, s_task_stack, sizeof(s_task_stack) / sizeof(StackType_t));
 #endif
     xTaskCreateStatic(link_task, "ble", sizeof(s_task_stack) / sizeof(StackType_t), NULL, TASK_PRIO_USBD,

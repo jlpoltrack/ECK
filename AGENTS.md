@@ -9,27 +9,27 @@ Rules and lessons for AI agents (and people) working in this repo. Layout and bu
 - **Keep `THIRD_PARTY_NOTICES.md` current** when firmware links new third-party code. Reason: Nordic, ST and SEGGER licences require it; CI ships it with releases.
 - **Commit as `41841496+jlpoltrack@users.noreply.github.com`** (`git config core.hooksPath tools/git_hooks`: `pre-push` refuses other emails). Reason: public-facing; real email scrubbed from history 2026-11-16.
 - **Vial and VIA:** releases build with Vial on every board (`ECK_VIAL` default ON; `VIAL_ENABLE` kept so VIA-only builds work). Reports VIA protocol 9 for Vial; Fn+Ctrl+V (VIA mode until restart) reports 12 for usevia.app's HHKB Settings. Reason: owner (2026-11-18); Vial accepts only 9. Fresh defaults: factory thresholds, Rapid Trigger off.
+- **Names:** hardware keeps its prefix (`HHKB_HYBRID`, `HHKB_JIS`, HHKB board constants, `R3S_`, `TOPRE_`, `hhkb_flasher.py`); shared code, build options and output files use `eck_`/`ECK_` (`build/<variant>/eck_<variant>.bin`, `.hfb`, `.rfb`); prose says ECK, except the aroum/dmk credit. The `id_hhkb_*` names in the VIA JSON stay: they are compiled into the Vial definition. Reason: owner (2026-12-02); `hhkb_` on code the R3S also runs was misleading.
 - **Fixed behaviour beats settings when one value suits nearly everyone:** fixed scan rates (USB 1000 Hz, 500 Hz where a scan exceeds 1 ms; Bluetooth 250 Hz; 50 Hz while the host sleeps); ADC oversampling and tap-preferred removed. Retired VIA IDs 13, 16, 18, 29 stay unused, their record fields keep their offsets. Reason: owner's settings review (2026-11-19).
 
 ## Never rename (persisted or matched by tools)
 
 Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 
-- EEPROM magics: `VIAL` record tag (`EEPROM_VIAL_ADDR`), `ECK3` keymap slot tag, `CMIT`, `HKCx` settings records, settings words, nRF52 bond slot tag. To change one, keep reading the old value and rewrite it (as `hhkb_keymap_storage.c` does for `ECK2`).
+- EEPROM magics: `VIAL` record tag (`EEPROM_VIAL_ADDR`), `ECK3` keymap slot tag, `CMIT`, `HKCx` settings records, settings words, nRF52 bond slot tag. To change one, keep reading the old value and rewrite it (as `eck_keymap_storage.c` does for `ECK2`).
 - Vial keyboard IDs (`BOARD_VIAL_UID`): `.vil` files record it.
 - Bluetooth updates: `STAGE_MAGIC` and the header at `0x0800FF80` (`bank1_stage.h`; installed boot stubs read them), the update service usage `0xFF60`/`0x62` and its packet marker `UPD_CMD` `0xE6` (tools and the web flasher match them), `KEYBOARD_NAME` (the STM32 checks staged images for it).
 - "HHKB" in the USB product string: `hybrid_update.py` and bench tools match it.
 - **USB serial = `vial:f64c2b3c-` + chip unique ID, constant across versions.** Reason: Chrome ties WebHID permission (Windows its driver) to the serial; a version serial lost the keyboard after every web update (2026-11-17). VIA setting 28 reports the version.
 - **EEPROM keymaps hold internal 32-bit keycodes:** never change an existing value's meaning; use unused values or flag bits (K_NULL = 0x01, `HT_MODS_FLAG` bit 23). Reason: saved keymaps would silently change.
-- No project prefix on code identifiers; the name is ECK everywhere except the aroum/dmk credit.
 
 ## Build and test
 
-- `./build.sh <variant> [-c] [-d DEFS]` and the nRF5 SDK lookup: [README](README.md#build-test-flash), [docs/build.md](docs/build.md). Bench build: `-d HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS`.
+- `./build.sh <variant> [-c] [-d DEFS]` and the nRF5 SDK lookup: [README](README.md#build-test-flash), [docs/build.md](docs/build.md). Bench build: `-d ECK_ADC_DIAGNOSTICS,ECK_SCAN_DIAGNOSTICS`.
 - `tests/run_all_tests.sh`. Modules are built against `tests/mocks/`, `tests/hhkb_mocks/` and `tests/usb_mocks/`: a new `#include` needs a mock header.
 - Warning-free under `-Wall -Wextra`; fix causes.
 - **One compiler: Arm GNU Toolchain 15.3.Rel2** on bench and CI (`ci.yml` pins it). Change both together, then re-measure `noise` and rest readings. Reason: releases come from CI; compilers shift scan timing.
-- **Refactors prove binaries unchanged:** `tools/build_hashes.sh` on a `git archive HEAD` copy and the working tree; every `.bin` hash matches (`.hfb` lines differ when only one tree has `nrf52/_build`).
+- **Refactors prove binaries unchanged:** `tools/build_hashes.sh` on a `git archive HEAD` copy and the working tree; every `.bin` hash matches (`.hfb` lines differ when only one tree has `nrf52/_build`). Exception: renaming a function called between flash and RAM changes the hashes, because `ld` orders the long-branch veneers by name; prove such a rename by comparing every function's disassembly by name (branch targets by name, not address) and the non-code sections byte for byte (`hhkb_` to `eck_` rename, 2026-12-02).
 - **Shared-code changes for a new board leave HHKB binaries hash-identical** (no HHKB release needed): keep HHKB code under `#if` where a generic form compiles differently; macros, not inline functions, for HHKB hardware writes. Reason: R3S work (2026-11-17).
 - **Board code in `stm32/boards/<board>/`**; shared code reads board facts only via `board_config.h`. Keep `target_sources` order in `stm32/CMakeLists.txt`: it sets link order and so every binary.
 - **Every change to a shipped binary gets a version bump**; ask the owner when the level is unclear. Reason: owner (2026-11-17), so the reported version identifies the firmware.

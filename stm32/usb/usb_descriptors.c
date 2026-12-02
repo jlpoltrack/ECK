@@ -328,31 +328,31 @@ void usb_diag_task(void) {
         s_usb_loop_prev = s_usb_loop_total;
         uint32_t usb_rate_hz = (usb_diff * 1000U + elapsed_ms / 2) / elapsed_ms; // ~1 s of loop counts fits 32 bits
 
-        hhkb_calc_rates(elapsed_ms);
+        eck_calc_rates(elapsed_ms);
 
-        if (hhkb_get_debug_flag(1U << 1)) { // DEBUG_FLAG_VIA
+        if (eck_get_debug_flag(1U << 1)) { // DEBUG_FLAG_VIA
             debug_console_printf("[VIA_DIAG] rx=%lu tx_sub=%lu tx_cpl=%lu tx_fail=%lu pend=%d\r\n",
                                  (unsigned long)via_rx_count, (unsigned long)via_tx_submit_count,
                                  (unsigned long)via_tx_complete_count, (unsigned long)via_tx_fail_count,
                                  has_pending_via_response ? 1 : 0);
         }
 
-        if (hhkb_get_debug_flag(1U << 2)) { // DEBUG_FLAG_RATE
+        if (eck_get_debug_flag(1U << 2)) { // DEBUG_FLAG_RATE
             static const uint16_t s_target_rates[5] = {50, 125, 250, 500, 1000};
-            uint8_t r_idx = hhkb_active_scan_rate();
+            uint8_t r_idx = eck_active_scan_rate();
             uint16_t target_hz = (r_idx <= 4) ? s_target_rates[r_idx] : 1000;
-#ifdef HHKB_SCAN_DIAGNOSTICS
+#ifdef ECK_SCAN_DIAGNOSTICS
             uint32_t scan_us = 0, scan_max_us = 0, work_max_us = 0, missed = 0, q_full = 0;
-            hhkb_get_scan_diagnostics(&scan_us, &scan_max_us, &work_max_us, &missed, &q_full);
+            eck_get_scan_diagnostics(&scan_us, &scan_max_us, &work_max_us, &missed, &q_full);
             debug_console_printf("[SCAN] target=%u actual=%lu Hz | raw=%lu us (max %lu) work_max=%lu us | miss=%lu q_full=%lu (usb=%lu)\r\n",
-                                 target_hz, (unsigned long)hhkb_get_matrix_rate_hz(),
+                                 target_hz, (unsigned long)eck_get_matrix_rate_hz(),
                                  (unsigned long)scan_us, (unsigned long)scan_max_us,
                                  (unsigned long)work_max_us, (unsigned long)missed, (unsigned long)q_full,
                                  (unsigned long)usb_rate_hz);
-            hhkb_reset_scan_diagnostics_peaks();
+            eck_reset_scan_diagnostics_peaks();
 #else
             debug_console_printf("[RATE] matrix=%lu Hz (target: %u Hz), usb_loop=%lu Hz\r\n",
-                                 (unsigned long)hhkb_get_matrix_rate_hz(), target_hz,
+                                 (unsigned long)eck_get_matrix_rate_hz(), target_hz,
                                  (unsigned long)usb_rate_hz);
 #endif
         }

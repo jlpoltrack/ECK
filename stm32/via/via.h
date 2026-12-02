@@ -14,7 +14,7 @@ extern "C" {
 
 #define DYNAMIC_KEYMAP_MACRO_COUNT 16
 
-/* Runtime keymap and VIA macro buffer; hhkb_keymap_storage.c keeps them in EEPROM. */
+/* Runtime keymap and VIA macro buffer; eck_keymap_storage.c keeps them in EEPROM. */
 typedef struct {
     uint32_t keymap[DYNAMIC_KEYMAP_MAX_LAYERS][NUM_KEYS];
     uint8_t macro_buffer[DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE];
@@ -45,13 +45,13 @@ void via_macro_send(uint8_t id);
 bool via_macro_has_active(void);
 TickType_t via_macro_check_timeouts(TickType_t now);
 
-/* hhkb_keymap_storage.c */
+/* eck_keymap_storage.c */
 void via_keymap_load(void);
 void via_keymap_save(void);
 void via_keymap_poll(void);
 
-/* hhkb_via_controls.c: custom menu values (channel 0); true when handled. */
-bool hhkb_via_command(uint8_t const *request, uint8_t *response);
+/* eck_via_controls.c: custom menu values (channel 0); true when handled. */
+bool eck_via_command(uint8_t const *request, uint8_t *response);
 
 #ifdef __cplusplus
 }

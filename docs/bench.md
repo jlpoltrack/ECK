@@ -6,7 +6,7 @@ How the owner's bench keyboards are flashed and checked over USB, and the refere
 
 ## Hybrid: flash and back up
 
-- Flash: `uv run -q --with hidapi python3 tools/hybrid_update.py stm32 build/hybrid/hhkb_ec_hybrid.bin` (~20-30 s), `nrf <.hfb>` (~40 s + 10 s install).
+- Flash: `uv run -q --with hidapi python3 tools/hybrid_update.py stm32 build/hybrid/eck_hybrid.bin` (~20-30 s), `nrf <.hfb>` (~40 s + 10 s install).
 - Back up before risky flashes: `hybrid_update.py backup backups/<name>/` (git-ignored).
 - `restore-eeprom` writes changed 128-byte blocks and verifies by readback, because the ROM DFU loader fails dfu-util's status poll on EEPROM writes that still complete. It keeps the chip's boot tag (`0x08080360`/`0x370`): an old tag makes the boot stub refuse the installed Bank 2 and stay in DFU (fix: rewrite Bank 2 with `stm32`).
 - Left in ST's DFU loader the keyboard is safe: `dfu-util -l` shows `0483:df11`, and `hybrid_update.py stm32` / `restore-eeprom` work from there.
@@ -17,11 +17,11 @@ How the owner's bench keyboards are flashed and checked over USB, and the refere
 
 ## Checks without keypresses
 
-`scantime`, `noise` and `stacks` need a `-d HHKB_ADC_DIAGNOSTICS` build.
+`scantime`, `noise` and `stacks` need a `-d ECK_ADC_DIAGNOSTICS` build.
 
 | Command | Checks | Baseline |
 | --- | --- | --- |
-| `tools/bench/key_depth.py scantime 5` | longest interrupts-off half; longest whole scan and missed 1 kHz slots also need `HHKB_SCAN_DIAGNOSTICS` | 389 µs half, ~873 µs whole scan (1 kHz, USB; v0.7.1, was 408/910) |
+| `tools/bench/key_depth.py scantime 5` | longest interrupts-off half; longest whole scan and missed 1 kHz slots also need `ECK_SCAN_DIAGNOSTICS` | 389 µs half, ~873 µs whole scan (1 kHz, USB; v0.7.1, was 408/910) |
 | `key_depth.py noise 8` | rest noise | median p-p 14-15.5 counts (2026-11-23: v0.7.0 14.0, v0.7.2 15.0-15.5 same day; was 12-13). A key's range is ~2300 counts, so 1 count is ~0.002 mm on the 4 mm scale (0.1 mm setting step ~57 counts) |
 | `key_depth.py cal` | per-key rest readings (average several runs) | |
 | `tools/bench/eeprom_save_test.py` | settings, Vial and keymap writers persist across resets | |

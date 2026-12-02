@@ -66,7 +66,7 @@ STM32_DIR="${SCRIPT_DIR}/stm32"
 MODULE_SRC_DIR="$(mktemp -d)"
 trap 'rm -rf "$MODULE_SRC_DIR"' EXIT
 cp "${STM32_DIR}/boards/hhkb/dip_modes.c" "${STM32_DIR}/platform/indicators_system.c" \
-    "${STM32_DIR}/via/hhkb_keymap_storage.c" "${STM32_DIR}/hybrid/hybrid_power_logic.c" "$MODULE_SRC_DIR"
+    "${STM32_DIR}/via/eck_keymap_storage.c" "${STM32_DIR}/hybrid/hybrid_power_logic.c" "$MODULE_SRC_DIR"
 clang -std=c11 -Wall -Wextra -Werror -O2 -I "${STM32_DIR}/ec" \
     "${STM32_DIR}/ec/rapid_trigger.c" "${HHKB_TEST_DIR}/test_rapid_trigger.c" \
     -o "${HHKB_TEST_DIR}/test_rapid_trigger"

@@ -71,7 +71,7 @@ Data EEPROM. `0x08080000-0x080805FF` and `0x08081000-0x080813FF` are PFU's (keep
 | `0x08080310-0x0808034F` | PFU factory info block (stock command 0x02 returns it); ECK doesn't write it on the Hybrid | stock code |
 | `0x08080360` | Bank 2 installed = 1 (PFU layout, kept) | `boot/boot.c` |
 | `0x08080370` | CRC-16/MCRF4XX of Bank 2 (low half-word); 0 keeps Bank 1 in its updater/loader | `boot/boot.c`, `hybrid/hybrid.h` |
-| `0x08080600-0x08080FFF` | Keymap slots: two 1,280-byte copies (16-byte header, 240 keys as 16-bit VIA codes, 512 B macros, 272 B unused), tag `ECK3` | `via/hhkb_keymap_storage.c` |
+| `0x08080600-0x08080FFF` | Keymap slots: two 1,280-byte copies (16-byte header, 240 keys as 16-bit VIA codes, 512 B macros, 272 B unused), tag `ECK3` | `via/eck_keymap_storage.c` |
 | `0x08081000` | Factory rest levels per key (256 B) | `ec/ec_settings.c` |
 | `0x08081100`, `0x08081200` | Factory press thresholds and offsets per key (index `8*col+row`) | `boards/hhkb/classic_matrix.c` |
 | `0x08081350` | Set by stock E0, cleared by PFU's Bank 1; meaning unknown | stock code |

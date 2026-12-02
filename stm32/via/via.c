@@ -489,7 +489,7 @@ void via_process_packet(uint8_t const *request, uint8_t *response) {
     case VIA_CUSTOM_SET_VALUE:
     case VIA_CUSTOM_GET_VALUE:
     case VIA_CUSTOM_SAVE:
-        if (!hhkb_via_command(request, response)) response[0] = 0xFF; // no other channels
+        if (!eck_via_command(request, response)) response[0] = 0xFF; // no other channels
         break;
 
     case VIA_DYNAMIC_KEYMAP_MACRO_GET_COUNT: {

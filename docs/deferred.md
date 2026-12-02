@@ -4,7 +4,7 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 
 ## Planned work
 
-- **R3S recovery check before the scheduler starts** (review, 2026-11-21): reading Esc and Caps Lock in `hhkb_matrix_hardware_init` would cover a build that faults after start-up; today the check needs the scheduler, 24 scans and a keyboard-task tick (as the 15 s timeout before it needed the scheduler).
+- **R3S recovery check before the scheduler starts** (review, 2026-11-21): reading Esc and Caps Lock in `eck_matrix_hardware_init` would cover a build that faults after start-up; today the check needs the scheduler, 24 scans and a keyboard-task tick (as the 15 s timeout before it needed the scheduler).
 - **Vial desktop over Bluetooth** (owner's call): it finds keyboards by the `vial:f64c2b3c-` serial, which reads empty over Bluetooth. A Device Information Service serial might reach hidapi (untested), but inserting it moves the GATT handles, so every paired host would have to re-pair once ([VIA over Bluetooth](hybrid-port.md#bluetooth)).
 - **A bond's stored GATT data that no longer applies is silent** (review, 2026-11-26): `nrf52/main.c` ignores `PM_EVT_LOCAL_DB_CACHE_APPLY_FAILED`, so a host left unsubscribed after a GATT change looks connected but gets no keys. Showing it (e.g. the host-rejected blinks) would make that failure visible. Enabling Service Changed stopped Bluetooth typing on the Mac even after re-pairing (cause unproven).
 

@@ -48,7 +48,7 @@ assert.equal(eepromLayout(new Uint8Array(0x1800)), null);
 
 // stm32Update's layout check on a fake DFU loader, with the built Hybrid images when present
 const built = (p) => { try { return new Uint8Array(readFileSync(new URL(`../${p}`, import.meta.url))); } catch { return null; } };
-const ansiHfb = built('build/hybrid/hhkb_ec_hybrid.hfb'), jisHfb = built('build/hybrid_jis/hhkb_ec_hybrid_jis.hfb');
+const ansiHfb = built('build/hybrid/eck_hybrid.hfb'), jisHfb = built('build/hybrid_jis/eck_hybrid_jis.hfb');
 const fakeDfu = (bank2, eeprom) => ({
     writes: 0,
     async read(alt, addr, n) { return alt === 2 ? eeprom.subarray(0, n) : addr === 0x08010000 ? bank2 : stub.subarray(0, 0x2000).slice(); },

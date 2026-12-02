@@ -40,7 +40,7 @@ if [[ "$VARIANT" == hybrid* ]]; then
 fi
 
 cmake -G "Unix Makefiles" -S "$ROOT/stm32" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=MinSizeRel \
-    "-DHHKB_VARIANT=$VARIANT" "-DHHKB_EXTRA_DEFINES=$EXTRA" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"}
+    "-DECK_VARIANT=$VARIANT" "-DECK_EXTRA_DEFINES=$EXTRA" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"}
 cmake --build "$BUILD_DIR" -j"$JOBS"
 ln -sfn "$VARIANT/compile_commands.json" "$ROOT/build/compile_commands.json" # for clangd and IDEs
-ls -l "$BUILD_DIR"/hhkb_ec_"$VARIANT".{bin,hfb,rfb} 2>/dev/null || true
+ls -l "$BUILD_DIR"/eck_"$VARIANT".{bin,hfb,rfb} 2>/dev/null || true

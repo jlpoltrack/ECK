@@ -50,13 +50,13 @@ jobs:
           echo "8c3e6a1b9b70c2fb79180e6d9e05d8cfae35f94bf504f15c5fc1a8a9f1f97e7d  /tmp/sdk.zip" | sha256sum -c
           unzip -q /tmp/sdk.zip -d ../nRF5_SDK_17.1.1
       - name: Hybrid (nRF52 app, STM32 and .hfb)
-        run: ./build.sh hybrid -c && test -f build/hybrid/hhkb_ec_hybrid.hfb
+        run: ./build.sh hybrid -c && test -f build/hybrid/eck_hybrid.hfb
       - uses: actions/upload-artifact@v7
         with:
           name: hybrid
           path: |
-            build/hybrid/hhkb_ec_hybrid.bin
-            build/hybrid/hhkb_ec_hybrid.hfb
+            build/hybrid/eck_hybrid.bin
+            build/hybrid/eck_hybrid.hfb
             nrf52/_build/nrf52832_xxaa.bin
       - name: Classic
         run: ./build.sh classic -c
@@ -64,18 +64,18 @@ jobs:
         run: ./build.sh type_s -c
       # JIS (69 keys): Hybrid JIS tested by a user (issue #2); Classic Type-S JIS untested.
       - name: Hybrid JIS (its own nRF52 app, make JIS=1)
-        run: ./build.sh hybrid_jis && test -f build/hybrid_jis/hhkb_ec_hybrid_jis.hfb
+        run: ./build.sh hybrid_jis && test -f build/hybrid_jis/eck_hybrid_jis.hfb
       - name: Classic Type-S JIS
         run: ./build.sh type_s_jis -c
       - uses: actions/upload-artifact@v7
         with:
           name: jis
           path: |
-            build/hybrid_jis/hhkb_ec_hybrid_jis.hfb
-            build/type_s_jis/hhkb_ec_type_s_jis.hfb
+            build/hybrid_jis/eck_hybrid_jis.hfb
+            build/type_s_jis/eck_type_s_jis.hfb
             stm32/via/via_jis.json
       - name: Realforce R3S
-        run: ./build.sh r3s -c && test -f build/r3s/hhkb_ec_r3s.rfb
+        run: ./build.sh r3s -c && test -f build/r3s/eck_r3s.rfb
       - name: Hybrid boot stub
         run: make -C stm32/boot
       # A v* tag publishes a release: the .hfb and .rfb files, the boot stub, and the web flasher with them bundled.
@@ -90,8 +90,8 @@ jobs:
           # A re-pushed tag (history squash) keeps its existing release
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && exit 0
           gh release create "$GITHUB_REF_NAME" --title "ECK $GITHUB_REF_NAME" --generate-notes \
-            web/firmware/hhkb_ec_hybrid.hfb web/firmware/hhkb_ec_classic.hfb web/firmware/hhkb_ec_type_s.hfb web/firmware/hhkb_ec_r3s.rfb web/firmware/hybrid_boot.bin "eck-web-flasher-$GITHUB_REF_NAME.zip" \
+            web/firmware/eck_hybrid.hfb web/firmware/eck_classic.hfb web/firmware/eck_type_s.hfb web/firmware/eck_r3s.rfb web/firmware/hybrid_boot.bin "eck-web-flasher-$GITHUB_REF_NAME.zip" \
             stm32/via/via.json web/firmware/r3s_via.json LICENSE THIRD_PARTY_NOTICES.md \
-            "build/hybrid_jis/hhkb_ec_hybrid_jis.hfb#Hybrid JIS (hhkb_ec_hybrid_jis.hfb)" \
-            "build/type_s_jis/hhkb_ec_type_s_jis.hfb#Untested: Classic Type-S JIS (hhkb_ec_type_s_jis.hfb)" \
+            "build/hybrid_jis/eck_hybrid_jis.hfb#Hybrid JIS (eck_hybrid_jis.hfb)" \
+            "build/type_s_jis/eck_type_s_jis.hfb#Untested: Classic Type-S JIS (eck_type_s_jis.hfb)" \
             "stm32/via/via_jis.json#JIS VIA definition (via_jis.json)"

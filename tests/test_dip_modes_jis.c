@@ -12,7 +12,7 @@ uint8_t dip_switch_read(void) { return dips; }
 static int last_blinks;
 void indicators_blink(uint8_t count) { last_blinks = count; }
 static uint8_t chord_key; /* VIA setting: 0 Ctrl, 1 Alt */
-uint8_t hhkb_get_chord_key(void) { return chord_key; }
+uint8_t eck_get_chord_key(void) { return chord_key; }
 #include "dip_modes.c"
 
 #define FN (1U | (1U << 1))

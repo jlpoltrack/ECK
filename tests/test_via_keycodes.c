@@ -37,7 +37,7 @@ void via_process_packet(uint8_t const *request, uint8_t *response);
 void via_keymap_load(void) {}
 void via_keymap_save(void) {}
 void via_keymap_poll(void) {}
-bool hhkb_via_command(uint8_t const *request, uint8_t *response) { (void)request; (void)response; return false; }
+bool eck_via_command(uint8_t const *request, uint8_t *response) { (void)request; (void)response; return false; }
 void via_macro_send(uint8_t id);
 bool via_macro_has_active(void);
 TickType_t via_macro_check_timeouts(TickType_t now);

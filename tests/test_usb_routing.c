@@ -67,7 +67,7 @@ bool tud_hid_keyboard_report(uint8_t id, uint8_t mods, const uint8_t keys[6]) { 
 bool tud_hid_report(uint8_t id, const void *report, uint16_t len) { (void)id; (void)report; (void)len; return true; }
 void tud_task_ext(uint32_t timeout, bool in_isr) { (void)timeout; (void)in_isr; }
 bool tusb_init(void) { return true; }
-void hhkb_settings_task(void) {}
+void eck_settings_task(void) {}
 void via_eeprom_task(void) {}
 void via_flush_pending_report(void) {}
 void usb_diag_task(void) {}

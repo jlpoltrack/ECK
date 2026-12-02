@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-# ECK firmware for the STM32L072. Build: ./build.sh hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s (or cmake -DHHKB_VARIANT=...)
+# ECK firmware for the STM32L072. Build: ./build.sh hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s (or cmake -DECK_VARIANT=...)
 
 get_filename_component(STM32_ROOT "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
 get_filename_component(REPO_ROOT "${STM32_ROOT}/.." ABSOLUTE)
@@ -13,21 +13,21 @@ set(TINYUSB_DIR "${VENDOR_DIR}/tinyusb")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Variant preset (build.sh passes it) and optional bench options, comma-separated.
-set(HHKB_VARIANT "hybrid" CACHE STRING "Keyboard: hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s")
-set_property(CACHE HHKB_VARIANT PROPERTY STRINGS hybrid classic type_s hybrid_jis type_s_jis r3s)
-set(HHKB_EXTRA_DEFINES "" CACHE STRING "Bench options, e.g. HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS")
-if(NOT HHKB_VARIANT MATCHES "^(hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s)$")
-    message(FATAL_ERROR "HHKB_VARIANT must be hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s (got '${HHKB_VARIANT}')")
+set(ECK_VARIANT "hybrid" CACHE STRING "Keyboard: hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s")
+set_property(CACHE ECK_VARIANT PROPERTY STRINGS hybrid classic type_s hybrid_jis type_s_jis r3s)
+set(ECK_EXTRA_DEFINES "" CACHE STRING "Bench options, e.g. ECK_ADC_DIAGNOSTICS,ECK_SCAN_DIAGNOSTICS")
+if(NOT ECK_VARIANT MATCHES "^(hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s)$")
+    message(FATAL_ERROR "ECK_VARIANT must be hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s (got '${ECK_VARIANT}')")
 endif()
 # Board: matrix, layout, EEPROM map and board-only modules (stm32/boards/<board>/).
 # The HHKB's sources keep their order in the list below: it fixes the link order (and so its binaries).
-if(HHKB_VARIANT STREQUAL "r3s")
+if(ECK_VARIANT STREQUAL "r3s")
     set(ECK_BOARD "r3s")
 else()
     set(ECK_BOARD "hhkb")
 endif()
 set(BOARD_DIR "${STM32_ROOT}/boards/${ECK_BOARD}")
-if(HHKB_VARIANT MATCHES "_jis$")
+if(ECK_VARIANT MATCHES "_jis$")
     add_compile_definitions(HHKB_JIS) # 69-key JIS matrix and layout (boards/hhkb/board_config.h)
 endif()
 if(ECK_BOARD STREQUAL "hhkb")
@@ -46,7 +46,7 @@ else()
     set(BOARD_SOURCES_SCAN "${BOARD_DIR}/r3s_matrix.c" "${BOARD_DIR}/r3s_leds.c")
     set(BOARD_SOURCES_HYBRID "")
 endif()
-string(REPLACE "," ";" _EXTRA_LIST "${HHKB_EXTRA_DEFINES}")
+string(REPLACE "," ";" _EXTRA_LIST "${ECK_EXTRA_DEFINES}")
 option(ECK_VIAL "Build with Vial (defines VIAL_ENABLE)" ON)
 if(ECK_VIAL AND NOT "VIAL_ENABLE" IN_LIST _EXTRA_LIST)
     list(APPEND _EXTRA_LIST VIAL_ENABLE)
@@ -59,8 +59,8 @@ foreach(DEF ${_EXTRA_LIST})
 endforeach()
 
 # Determine firmware version (CalVer tag or YY.MM.DD-hash)
-if(DEFINED ENV{HHKB_FW_VERSION})
-    set(FW_VERSION "$ENV{HHKB_FW_VERSION}")
+if(DEFINED ENV{ECK_FW_VERSION})
+    set(FW_VERSION "$ENV{ECK_FW_VERSION}")
 elseif(DEFINED ENV{GITHUB_REF_TYPE} AND "$ENV{GITHUB_REF_TYPE}" STREQUAL "tag")
     set(FW_VERSION "$ENV{GITHUB_REF_NAME}")
 else()
@@ -156,7 +156,7 @@ add_compile_definitions(
 # Flash layout: Bank 2 starts at 0x08010000 (64 KB)
 set(LINKER_SCRIPT "${STM32_ROOT}/platform/stm32l072_bank2.ld")
 
-if(HHKB_VARIANT MATCHES "^hybrid")
+if(ECK_VARIANT MATCHES "^hybrid")
     set(HHKB_HYBRID ON)
     add_compile_definitions(HHKB_HYBRID TICKLESS_SLEEP_HOOK=hybrid_sleep) # STOP between scans on batteries
 else()
@@ -168,16 +168,16 @@ endif()
 set(HHKB_HYBRID_SOFTDEVICE "${REPO_ROOT}/../nRF5_SDK_17.1.1/components/softdevice/s132/hex/s132_nrf52_7.2.0_softdevice.hex" CACHE FILEPATH "Nordic S132 v7.2.0 SoftDevice .hex for the Hybrid .hfb")
 # The nRF52 Bluetooth app from nrf52/ (built with make). Required:
 # with PFU's nRF52 app both chips would drive the link as SPI master.
-if(HHKB_VARIANT STREQUAL "hybrid_jis")
+if(ECK_VARIANT STREQUAL "hybrid_jis")
     set(NRF_BUILD_DIR _build_jis) # make JIS=1: JIS country code and product ID
 else()
     set(NRF_BUILD_DIR _build)
 endif()
 set(HHKB_HYBRID_NRF_APP "${REPO_ROOT}/nrf52/${NRF_BUILD_DIR}/nrf52832_xxaa.bin" CACHE FILEPATH "nRF52 app placed in the Hybrid .hfb")
 
-project(hhkb_ec ASM C CXX)
+project(eck ASM C CXX)
 
-set(TARGET_NAME hhkb_ec_${HHKB_VARIANT})
+set(TARGET_NAME eck_${ECK_VARIANT})
 add_executable(${TARGET_NAME})
 set_target_properties(${TARGET_NAME} PROPERTIES SUFFIX ".elf")
 
@@ -242,14 +242,14 @@ target_sources(${TARGET_NAME} PRIVATE
     "${STM32_ROOT}/ec/rapid_trigger.c"
     ${BOARD_SOURCES_HYBRID}
     "${STM32_ROOT}/platform/indicators_system.c"
-    "${STM32_ROOT}/via/hhkb_keymap_storage.c"
-    "${STM32_ROOT}/via/hhkb_via_controls.c"
+    "${STM32_ROOT}/via/eck_keymap_storage.c"
+    "${STM32_ROOT}/via/eck_via_controls.c"
 )
 
 # Vial (ECK_VIAL, on by default): definition built from the board's VIA definition
 if(ECK_BOARD STREQUAL "r3s")
     set(VIA_JSON "${BOARD_DIR}/via.json")
-elseif(HHKB_VARIANT MATCHES "_jis$")
+elseif(ECK_VARIANT MATCHES "_jis$")
     set(VIA_JSON "${STM32_ROOT}/via/via_jis.json")
 else()
     set(VIA_JSON "${STM32_ROOT}/via/via.json")
@@ -279,7 +279,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 target_link_options(${TARGET_NAME} PRIVATE -Wl,--gc-sections)
 
 # Post-build packaging into .bin and HHKB .hfb container
-if(HHKB_VARIANT STREQUAL "hybrid_jis")
+if(ECK_VARIANT STREQUAL "hybrid_jis")
     set(HFB_HYBRID_MODEL_ARG "--model" "AHJX01" "--version" "A2.49") # PFU's Hybrid JIS image (HHKB820_FW_JP_A249)
 else()
     set(HFB_HYBRID_MODEL_ARG "")
@@ -311,10 +311,10 @@ elseif(ECK_BOARD STREQUAL "r3s")
         COMMENT "Generating binary and Realforce R3S .rfb for ${TARGET_NAME}"
     )
 else()
-    if(HHKB_VARIANT STREQUAL "type_s")
+    if(ECK_VARIANT STREQUAL "type_s")
         set(HFB_MODEL_ARG "--model" "AHHS01" "--version" "A8.50")
         set(MODEL_COMMENT "Type-S (AHHS01)")
-    elseif(HHKB_VARIANT STREQUAL "type_s_jis")
+    elseif(ECK_VARIANT STREQUAL "type_s_jis")
         set(HFB_MODEL_ARG "--model" "AHKS01" "--version" "A9.50") # PFU's JIS Type-S image: AHKS01 A9.04
         set(MODEL_COMMENT "Type-S JIS (AHKS01)")
     else()

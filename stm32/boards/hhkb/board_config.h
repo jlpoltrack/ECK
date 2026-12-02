@@ -100,7 +100,7 @@
 
 /* --- EEPROM map (data EEPROM 0x08080000-0x080817FF) ---
  * 0x340-0x37F holds the stock boot loader's Bank 2 tags (dip_switch.h, boot/boot.c). */
-#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080600UL /* two VIA keymap + macro slots (hhkb_keymap_storage.c) */
+#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080600UL /* two VIA keymap + macro slots (eck_keymap_storage.c) */
 #define EEPROM_KEYMAP_SLOTS_SIZE     0xa00U       /* up to the factory sensor data */
 #ifndef HHKB_JIS /* JIS slots are new: no older formats to read */
 #define EEPROM_KEYMAP_LEGACY_FORMATS 1            /* slots may hold ECK formats 1 and 2 */

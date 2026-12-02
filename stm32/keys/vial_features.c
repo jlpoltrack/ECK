@@ -410,7 +410,7 @@ uint32_t vial_features_on_press(uint8_t row, uint8_t col, uint32_t key) {
     return key;
 }
 
-static bool system_base_layer(uint8_t l) { return l == 0 || (l == 2 && hhkb_get_system()); }
+static bool system_base_layer(uint8_t l) { return l == 0 || (l == 2 && eck_get_system()); }
 
 bool vial_features_process(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
     int td = td_index(key);
