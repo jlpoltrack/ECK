@@ -33,3 +33,18 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 - **ANSI Fn + A / S order:** the ANSI keymap keeps A = Volume Up, S = Volume Down; only the JIS keymap follows PFU's manuals (A = Down, S = Up, F = Eject) (owner, 2026-11-21).
 - **USB VID/PID:** the test IDs stay (`CAFE:4010` HHKB, `4011` R3S, `4012` JIS; owner, 2026-11-21). The tools find keyboards by product string.
 - **nRF52 link version check:** the STM32 never checks `BLE_LINK_VERSION`. The `.hfb` always packs matching firmware, and refusing a mismatched nRF52 would block the update that fixes it.
+
+## Upstream reviews (aroum/dmk)
+
+The owner's server reviews new DMK commits daily against ECK; the `upstream-review` skill reads only the reports after
+the date below.
+
+**Reports taken in through: 2026-11-28.** The next review starts at `3a9e50b0437f88bbf4ebae7d1c1fe358dbcc952f`. Both
+reports so far found nothing to port. Kept for later:
+
+- **Calibration request slot** (DMK `cal_request.h`, 2026-11-25 report): not needed while calibration start and finish
+  pause the scheduler, the matrix task outranks the USB task and the scan never blocks mid-scan; revisit if any changes.
+- **CI check that `stm32/via/via_jis.json` matches `tools/make_jis_via_json.py`** (2026-11-28 report): regenerate, then
+  `git diff --exit-code`. Low priority while JIS is compile-only.
+- **JIS bottom row in VIA:** DMK draws a 2.5u Space with 0.25u gaps, ECK a 3u Space; neither is measured on a real JIS
+  board.
