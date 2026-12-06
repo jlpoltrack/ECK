@@ -221,7 +221,8 @@ static void handle_press(uint8_t row, uint8_t col, bool batched) {
 #ifdef VIAL_ENABLE
     key = vial_features_on_press(row, col, key);
 #endif
-    keyboard_record_pressed_key(row, col, key);
+    // Nothing (K_NULL) when it resolved to nothing: its release must not look the key up again
+    keyboard_record_pressed_key(row, col, key ? key : K_NULL);
 
     // Notify One-Shot subsystem of key press
     oneshot_on_key_press(key);
