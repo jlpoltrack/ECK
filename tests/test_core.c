@@ -470,6 +470,32 @@ static void test_layers_default(void) {
     layers_set_default(1);
     layers_init(); // a restart forgets DF
     assert(layers_get_default() == 1 && layers_get_state() == 1);
+
+    // The default layer stays under every other layer. TG(0) while idle does nothing, so the
+    // transparent keys of a held MO(1) still reach layer 0 (as in v0.9.2)
+    layers_toggle(0);
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    layers_on(1);
+    assert(layers_get_state() == 3 && layers_lookup_key(0, 1) == K_B);
+    layers_off(1);
+
+    // DF(1), then Layer Down on it, or TG of it: MO(2) still falls through to layer 1
+    layers_set_default(1);
+    layers_step(false);
+    assert(layers_get_state() == 2 && layers_get_active() == 1);
+    layers_on(2);
+    assert(layers_get_state() == 6 && layers_lookup_key(0, 0) == K_1);
+    layers_off(2);
+    layers_toggle(1);
+    layers_on(2);
+    assert(layers_get_state() == 6 && layers_lookup_key(0, 0) == K_1);
+    layers_off(2);
+    layers_set_state(0); // the default layer is kept, as is a locked-then-unlocked one
+    layers_lock_toggle(1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 2 && layers_get_persistent_state() == 2);
+    // System 2 then DF(2), DF(0) (keyboard.c re-adds layer 2): test_keyboard.c
+    layers_init();
     printf("  ✔ test_layers_default passed\n");
 }
 

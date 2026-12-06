@@ -26,6 +26,12 @@ clang -Wall -Wextra \
     "${SCRIPT_DIR}/tests/test_core.c" -o "${SCRIPT_DIR}/tests/test_core"
 "${SCRIPT_DIR}/tests/test_core"
 rm -f "${SCRIPT_DIR}/tests/test_core"
+# Key path: keyboard.c with layers.c and vial_features.c
+clang -Wall -Wextra -Werror -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/stm32/app" \
+    -I "${SCRIPT_DIR}/stm32/keys" -I "${SCRIPT_DIR}/stm32/via" -I "${SCRIPT_DIR}/stm32/platform" \
+    -I "${SCRIPT_DIR}/stm32/usb" -I "${SCRIPT_DIR}/stm32/ec" "${SCRIPT_DIR}/tests/test_keyboard.c" -o "${SCRIPT_DIR}/tests/test_keyboard"
+"${SCRIPT_DIR}/tests/test_keyboard"
+rm -f "${SCRIPT_DIR}/tests/test_keyboard"
 clang -Wall -Wextra -Werror -I "${SCRIPT_DIR}/stm32/app" \
     "${SCRIPT_DIR}/tests/test_fmt.c" "${SCRIPT_DIR}/stm32/app/fmt.c" -o "${SCRIPT_DIR}/tests/test_fmt"
 "${SCRIPT_DIR}/tests/test_fmt"

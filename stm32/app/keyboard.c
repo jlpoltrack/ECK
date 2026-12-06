@@ -91,6 +91,11 @@ void keyboard_init(void) {
     keyboard_platform_init();
 }
 
+// Layer 2 in System 2: part of the base, with the default layer (indicators_system.c sets it)
+static uint16_t system_layer(void) {
+    return eck_get_system() ? (uint16_t)(1U << 2) : 0U;
+}
+
 static bool process_system_key(uint32_t key, bool pressed) {
     if (key == K_LYRUP || key == K_LYRDWN) {
         if (pressed) layers_step(key == K_LYRUP); // persistent: no hold left for a release to end
@@ -159,11 +164,11 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
     if ((key & 0xFF000000) == KIND_TO || (key & 0xFF000000) == KIND_DF) {
         uint8_t lyr = (uint8_t)(key & 0xFF);
         if (pressed && lyr < layers_get_count()) {
-            if ((key & 0xFF000000) == KIND_DF) {
+            if ((key & 0xFF000000) == KIND_DF) { // DF swaps out the old default, which may be layer 2
                 layers_set_default(lyr);
+                layers_set_state((uint16_t)(layers_get_persistent_state() | system_layer()));
             } else { // the base is the default layer, and layer 2 in System 2
-                uint16_t base = layers_get_default() | (eck_get_system() ? 1U << 2 : 0U);
-                layers_set_state((uint16_t)(base | (1U << lyr)));
+                layers_set_state((uint16_t)(layers_get_default() | system_layer() | (1U << lyr)));
             }
         }
         return;

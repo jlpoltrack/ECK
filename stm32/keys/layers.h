@@ -19,7 +19,7 @@ void layers_init(void);
 uint8_t layers_get_active(void);
 
 /* Effective layers = persistent bits (TG, TO, DF, Layer Lock, Layer Up/Down, layers_set_state)
- * | momentary holds (layers_on/layers_off, counted per layer); the default layer when empty. */
+ * | momentary holds (layers_on/layers_off, counted per layer). The default layer is always on. */
 
 // Get the effective 16-bit layer state bitmask
 uint16_t layers_get_state(void);

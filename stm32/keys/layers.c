@@ -15,16 +15,17 @@
 // Current highest active layer index (0..15)
 uint8_t layer = 0;
 
-// Effective layers: persistent bits | held layers (the default layer when none)
+// Effective layers: persistent bits | held layers
 static uint16_t layer_state = 1;
-// Persistent layers (TG, TO, DF, Layer Lock, Layer Up/Down, layers_set_state) stay on until turned off
+// Persistent layers (TG, TO, DF, Layer Lock, Layer Up/Down, layers_set_state) stay on until turned off;
+// the default layer is always one of them
 static uint16_t s_persistent = 1;
 // Momentary holders per layer (MO, layer-tap, one-shot layer): on until the last releases
 static uint8_t s_holds[16];
 #ifdef VIAL_ENABLE
 static uint16_t s_locked; // Layer Lock: locked layers, each also a persistent bit
 #endif
-// Default layer (DF; layer 0 until then): the one left on when every other layer is off
+// Default layer (DF; layer 0 until then): always on, under every other layer, as QMK's
 static uint16_t s_default = 1;
 
 // Flat key index lookup table: layout_map[row][col] = flat layout index or 0xFF (unmapped)
@@ -111,14 +112,15 @@ uint16_t layers_get_persistent_state(void) {
 #define DROP_STALE_LOCKS() ((void)0)
 #endif
 
-// Recompute the effective state from the persistent bits and the holds
+// Recompute the effective state from the persistent bits and the holds. Nothing turns the default
+// layer off (TG, Layer Down or layers_set_state on it keep it), so transparent keys reach it.
 static void publish(void) {
+    s_persistent |= s_default;
     uint16_t state = s_persistent;
     for (unsigned i = 0; i < 16; i++) {
         if (s_holds[i]) state |= (uint16_t)(1U << i);
     }
-    state &= valid_layers();
-    layer_state = state ? state : s_default; // the default layer when nothing else is on
+    layer_state = state & valid_layers();
     layer = compute_active_layer(layer_state);
     DROP_STALE_LOCKS();
 }
@@ -137,7 +139,8 @@ void layers_lock_toggle(uint8_t layer_idx) {
 
 /**
  * @brief Set the persistent layer bitmask; held layers stay on until released.
- * @param state New 16-bit persistent bitmask; layers the keymap does not have are dropped.
+ * @param state New 16-bit persistent bitmask; layers the keymap does not have are dropped, the
+ * default layer is kept.
  */
 void layers_set_state(uint16_t state) {
     s_persistent = state & valid_layers();
@@ -187,7 +190,8 @@ void layers_off(uint8_t layer_idx) {
 }
 
 /**
- * @brief Toggle a layer's persistent bit (TG); a held layer stays on until released.
+ * @brief Toggle a layer's persistent bit (TG); a held layer stays on until released. The default
+ * layer stays on: TG of it does nothing (QMK's TG doesn't touch its default layer state either).
  * @param layer_idx Layer index; one the keymap does not have is ignored.
  */
 void layers_toggle(uint8_t layer_idx) {
@@ -199,7 +203,8 @@ void layers_toggle(uint8_t layer_idx) {
 
 /**
  * @brief Layer Up/Down: turn on the layer above the active one, or turn the active one off,
- * as persistent state. A held active layer stays on until its key is released.
+ * as persistent state. A held active layer stays on until its key is released; Layer Down on the
+ * default layer does nothing.
  */
 void layers_step(bool up) {
     uint8_t active = layers_get_active();
