@@ -43,6 +43,10 @@ Scan rates are fixed, not settings: 1000 Hz over USB (JIS and R3S 500 Hz: their 
 
 **Systems:** assign **System 1** (`0x7E00`) or **System 2** (`0x7E01`) to switch between layers 0/1 and 2/3. Put each selector where the other system can reach it.
 
+## Shared holds
+
+A key, modifier or momentary layer stays down until the last key holding it is released. Two keys on `MO(1)`, or Left Shift held while a Mod-Tap Shift or a one-shot Shift ends, keep the layer or Shift, and a keycode on two keys stays down until both are up. Layers have two parts: momentary holds (`MO`, Layer-Tap held, one-shot layer) and persistent layers (`TG`, Layer Lock, Layer Up/Down, the System keys). A layer is on while it has either, so releasing an `MO` never undoes a `TG`, and toggling off a held layer leaves it on until its key is released. Layer Up turns on the layer above the active one; Layer Down turns the active layer off, unless a key still holds it. A macro's Down holds its key until a macro's Up of that key (in the same or another macro); the Up releases nothing a macro didn't press, and repeated Downs hold the key once. Each count stops at 255.
+
 ## Calibration
 
 1. Turn on **Use custom calibration** with all keys released.
