@@ -9,6 +9,7 @@
 
 // General C includes
 #include "stdio.h"
+#include <string.h>
 
 // Project includes
 #include "config.h"
@@ -23,6 +24,28 @@
 static USB_HID_KeyboardReport_TypeDef current_report;
 static uint8_t s_real_mods = 0;
 static uint8_t s_weak_mods = 0;
+/* Holders per modifier bit and per report slot: a key goes up when its last holder releases.
+ * Counts saturate at 255, so a flood of presses can't wrap them to zero. */
+static uint8_t s_real_refs[8], s_weak_refs[8];
+static uint8_t s_key_refs[KEY_REPORT_SIZE];
+
+static void hold(uint8_t *count, bool pressed) {
+    if (pressed) {
+        if (*count != UINT8_MAX) ++*count;
+    } else if (*count) {
+        --*count;
+    }
+}
+
+// Count a press or release of each bit in mask; returns the bits still held
+static uint8_t hold_mods(uint8_t refs[8], uint8_t held, uint8_t mask, bool pressed) {
+    for (unsigned i = 0; i < 8; i++) {
+        if (!(mask & (1U << i))) continue;
+        hold(&refs[i], pressed);
+        held = refs[i] ? (uint8_t)(held | (1U << i)) : (uint8_t)(held & ~(1U << i));
+    }
+    return held;
+}
 
 static bool add_key_to_report(uint8_t keycode);
 static bool del_key_from_report(uint8_t keycode);
@@ -85,6 +108,7 @@ static bool add_key_to_report(uint8_t keycode) {
     int empty_idx = -1;
     for (int i = 0; i < KEY_REPORT_SIZE; i++) {
         if (current_report.Keycodes[i] == keycode) {
+            hold(&s_key_refs[i], true);
             return false;
         }
         if (empty_idx < 0 && current_report.Keycodes[i] == 0) {
@@ -93,6 +117,7 @@ static bool add_key_to_report(uint8_t keycode) {
     }
     if (empty_idx >= 0) {
         current_report.Keycodes[empty_idx] = keycode;
+        s_key_refs[empty_idx] = 1;
         return true;
     }
     return false;
@@ -101,6 +126,8 @@ static bool add_key_to_report(uint8_t keycode) {
 static bool del_key_from_report(uint8_t keycode) {
     for (int i = 0; i < KEY_REPORT_SIZE; i++) {
         if (current_report.Keycodes[i] == keycode) {
+            hold(&s_key_refs[i], false);
+            if (s_key_refs[i]) return false; // another key still holds it
             current_report.Keycodes[i] = 0;
             return true;
         }
@@ -109,13 +136,16 @@ static bool del_key_from_report(uint8_t keycode) {
 }
 
 /**
- * @brief Initialize USB HID stack and clear initial keyboard report buffers.
+ * @brief Initialize USB HID stack and clear the keyboard report and every holder count.
  */
 void usb_init(void) {
     USB_HID_Init();
 
     s_real_mods = 0;
     s_weak_mods = 0;
+    memset(s_real_refs, 0, sizeof(s_real_refs));
+    memset(s_weak_refs, 0, sizeof(s_weak_refs));
+    memset(s_key_refs, 0, sizeof(s_key_refs));
     current_report.ReportID = 1;
     current_report.Modifier = 0;
     current_report.Reserved = 0;
@@ -142,11 +172,7 @@ void usb_process_key(uint16_t keycode, bool pressed) {
 
     if (keycode >= 0xE0 && keycode <= 0xE7) {
         uint8_t mod_bit = (uint8_t)(1U << (keycode - 0xE0));
-        if (pressed) {
-            s_real_mods |= mod_bit;
-        } else {
-            s_real_mods &= ~mod_bit;
-        }
+        s_real_mods = hold_mods(s_real_refs, s_real_mods, mod_bit, pressed);
         report_changed = sync_report_modifiers();
     } else if (keycode != 0) {
         report_changed = pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
@@ -166,11 +192,7 @@ void usb_process_modifiers(uint8_t mod_mask, bool pressed) {
     if (mod_mask == 0) {
         return;
     }
-    if (pressed) {
-        s_real_mods |= mod_mask;
-    } else {
-        s_real_mods &= ~mod_mask;
-    }
+    s_real_mods = hold_mods(s_real_refs, s_real_mods, mod_mask, pressed);
     if (sync_report_modifiers()) {
         USB_HID_SendReport(&current_report);
     }
@@ -181,11 +203,7 @@ void usb_process_modifiers(uint8_t mod_mask, bool pressed) {
  */
 void usb_process_key_with_modifiers(uint8_t mod_mask, uint8_t keycode, bool pressed) {
     usb_flush_batched_keys();
-    if (pressed) {
-        s_weak_mods |= mod_mask;
-    } else {
-        s_weak_mods &= ~mod_mask;
-    }
+    s_weak_mods = hold_mods(s_weak_refs, s_weak_mods, mod_mask, pressed);
     bool mod_changed = sync_report_modifiers();
     bool key_changed = false;
     if (keycode != 0) {

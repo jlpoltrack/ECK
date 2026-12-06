@@ -595,6 +595,38 @@ static via_macro_uop_t s_uops[4];
 static uint8_t s_uop_head = 0;
 static uint8_t s_uop_count = 0;
 
+/* Keys held by macro Down actions: one hold each, ended only by a macro Up of the same key, so a
+ * macro neither stacks holds nor releases a key that another key holds. */
+#define MACRO_HOLDS 8
+static struct {
+    uint32_t key, sent; // as the macro names it; as pressed (Grave Escape resolves at the Down)
+} s_macro_holds[MACRO_HOLDS];
+
+// A macro Down: true to send the press of sent (false when key is held already or no slot is free)
+static bool macro_hold_down(uint32_t key, uint32_t sent) {
+    if (!key) return false; // 0 marks a free slot
+    int free_slot = -1;
+    for (int i = 0; i < MACRO_HOLDS; i++) {
+        if (s_macro_holds[i].key == key) return false;
+        if (free_slot < 0 && !s_macro_holds[i].key) free_slot = i;
+    }
+    if (free_slot < 0) return false;
+    s_macro_holds[free_slot].key = key;
+    s_macro_holds[free_slot].sent = sent;
+    return true;
+}
+
+// A macro Up: the key to release, or 0 when no macro Down holds it
+static uint32_t macro_hold_up(uint32_t key) {
+    for (int i = 0; key && i < MACRO_HOLDS; i++) {
+        if (s_macro_holds[i].key == key) {
+            s_macro_holds[i].key = 0;
+            return s_macro_holds[i].sent;
+        }
+    }
+    return 0;
+}
+
 static void push_uop(uint16_t kc, uint8_t pressed, uint8_t delay_ms) {
     if (s_uop_count < 4) {
         s_uops[s_uop_count++] = (via_macro_uop_t){.kc = kc, .pressed = pressed, .delay_ms = delay_ms};
@@ -684,8 +716,8 @@ TickType_t via_macro_check_timeouts(TickType_t now) {
                 if (action == 1) {
                     queue_tap_key(kc);
                 } else if (action == 2) {
-                    send_event(kc, true);
-                } else {
+                    if (macro_hold_down(kc, kc)) send_event(kc, true);
+                } else if (macro_hold_up(kc)) {
                     send_event(kc, false);
                 }
 #ifdef VIAL_ENABLE
@@ -702,16 +734,20 @@ TickType_t via_macro_check_timeouts(TickType_t now) {
                 }
                 if (kc > 0xFF00)
                     kc = (uint16_t)((kc & 0xFF) << 8);
-                uint32_t key = from_via_keycode(kc);
-                if (key == K_GRAVE_ESC)
-                    key = vial_grave_escape();
+                uint32_t named = from_via_keycode(kc);
+                uint32_t key = named == K_GRAVE_ESC ? vial_grave_escape() : named;
                 if (key == K_NULL) {
                     // unknown to ECK: skip it
                 } else if (action == 5 && (key <= HID_KEY_EXSEL || (key >= 0xE0 && key <= 0xE7))) {
                     queue_tap_key((uint16_t)key); // a real HID usage
-                } else {
-                    if (action != 7) keyboard_process_virtual(VIAL_SLOT_MACRO, key, true);
-                    if (action != 6) keyboard_process_virtual(VIAL_SLOT_MACRO, key, false);
+                } else if (action == 5) {
+                    if (keyboard_process_virtual(VIAL_SLOT_MACRO, key, true))
+                        keyboard_process_virtual(VIAL_SLOT_MACRO, key, false);
+                } else if (action == 6) {
+                    if (macro_hold_down(named, key) && !keyboard_process_virtual(VIAL_SLOT_MACRO, key, true))
+                        (void)macro_hold_up(named); // dropped (nested too deep): nothing to hold
+                } else if ((key = macro_hold_up(named)) != 0) {
+                    keyboard_process_virtual(VIAL_SLOT_MACRO, key, false);
                 }
 #endif
             } else if (action == 4) { // SS_DELAY_CODE
@@ -749,11 +785,13 @@ void via_macro_send(uint8_t id) {
         return;
     }
 
-    while (s_uop_head < s_uop_count) {
-        via_macro_uop_t uop = s_uops[s_uop_head++];
-        if (!uop.pressed) {
-            send_event(uop.kc, false);
-        }
+    // A new macro cuts the queue short: send the releases whose press already went out
+    for (uint8_t i = s_uop_head; i < s_uop_count; i++) {
+        if (s_uops[i].pressed) continue;
+        bool press_unsent = false;
+        for (uint8_t j = s_uop_head; j < i; j++)
+            press_unsent |= s_uops[j].pressed && s_uops[j].kc == s_uops[i].kc;
+        if (!press_unsent) send_event(s_uops[i].kc, false);
     }
     s_uop_head = 0;
     s_uop_count = 0;
