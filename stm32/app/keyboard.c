@@ -91,16 +91,8 @@ void keyboard_init(void) {
 }
 
 static bool process_system_key(uint32_t key, bool pressed) {
-    if (key == K_LYRUP) {
-        if (pressed && (layers_get_active() + 1 < layers_get_count())) {
-            layers_on(layers_get_active() + 1);
-        }
-        return true;
-    }
-    if (key == K_LYRDWN) {
-        if (pressed && (layers_get_active() > 0)) {
-            layers_off(layers_get_active());
-        }
+    if (key == K_LYRUP || key == K_LYRDWN) {
+        if (pressed) layers_step(key == K_LYRUP); // persistent: no hold left for a release to end
         return true;
     }
     if (key == K_BOOTLOADER) {
