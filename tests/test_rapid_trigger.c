@@ -106,6 +106,40 @@ int main(void) {
         assert(rt_normalize(&k, k.reset_raw) <= reset_pm + 25);
     }
 
+    /* 11. Over-travel past the calibrated bottom (1000) doesn't anchor the release point:
+     * easing from a hard press back to 1000 stays down; a real 30 lift below 1000 releases. */
+    setup(true);
+    for (int pm = 0; pm <= 1100; pm += 10) assert(feed(pm) == (pm >= 750));
+    assert(feed(1050));
+    assert(feed(1000));
+    assert(feed(971));
+    assert(!feed(970));
+    assert(feed(1100));                  /* re-press: 30 rise from 970, ext stays at 1000 */
+    assert(feed(1000));
+    assert(!feed(970));
+
+    /* 12. Same when the first sample past act is already over-travel (latch path). */
+    setup(true);
+    assert(!feed(0));
+    assert(feed(1100));
+    assert(feed(1000));
+    assert(!feed(970));
+
+    /* 13. Turning RT on while a key is held past the bottom in classic mode keeps it down. */
+    setup(false);
+    assert(feed(1100));
+    cfg.rt_enabled = true;
+    assert(feed(1000));
+    assert(feed(971));
+    assert(!feed(970));
+
+    /* 14. Classic mode is unchanged by the cap: over-travel then back to its release point. */
+    setup(false);
+    assert(feed(1100));
+    assert(feed(1000));
+    assert(feed(721));
+    assert(!feed(720));
+
     puts("rapid trigger: all tests passed");
     return 0;
 }
