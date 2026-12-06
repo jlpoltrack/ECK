@@ -65,6 +65,60 @@ static void assert_macro_types(char c, uint8_t kc, bool shift) {
     }
 }
 
+// Store bytes as the macro buffer (from offset 0), start macro id and run it to the end
+static void set_macros(const uint8_t *bytes, uint8_t n) {
+    uint8_t req[32] = {0x0F, 0, 0, n};
+    uint8_t resp[32] = {0};
+    memcpy(&req[4], bytes, n);
+    via_process_packet(req, resp);
+}
+static void run_macro(uint8_t id) {
+    s_sent_count = 0;
+    via_macro_send(id);
+    TickType_t now = g_mock_ticks;
+    while (via_macro_has_active()) {
+        TickType_t wait = via_macro_check_timeouts(now);
+        if (wait == portMAX_DELAY) break;
+        now += wait;
+    }
+}
+
+// Macro Down/Up: one hold per key, and an Up releases only what a macro Down holds
+static void test_macro_holds(void) {
+    // Down Alt twice, Up Alt twice: one press, one release
+    const uint8_t stacked[] = {1, 2, 0xE2, 1, 2, 0xE2, 1, 3, 0xE2, 1, 3, 0xE2, 0};
+    set_macros(stacked, sizeof stacked);
+    run_macro(0);
+    assert(s_sent_count == 2 && s_sent_key[0] == 0xE2 && s_sent_pressed[0]);
+    assert(s_sent_key[1] == 0xE2 && !s_sent_pressed[1]);
+
+    // Up of a key no macro holds (say, a held Shift key): nothing sent
+    const uint8_t up_only[] = {1, 3, 0xE1, 0};
+    set_macros(up_only, sizeof up_only);
+    run_macro(0);
+    assert(s_sent_count == 0);
+
+    // Down in one macro, Up in another
+    const uint8_t split[] = {1, 2, 0xE3, 0, 1, 3, 0xE3, 0};
+    set_macros(split, sizeof split);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && s_sent_pressed[0]);
+    run_macro(1);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && !s_sent_pressed[0]);
+
+    // A macro started mid-way through "A" releases Shift (sent) but not A (not pressed yet)
+    const uint8_t two[] = {'A', 0, 'b', 0};
+    set_macros(two, sizeof two);
+    s_sent_count = 0;
+    via_macro_send(0); // sends Shift down, then waits
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE1 && s_sent_pressed[0]);
+    via_macro_send(1);
+    assert(s_sent_count == 3);
+    assert(s_sent_key[1] == 0xE1 && !s_sent_pressed[1]);
+    assert(s_sent_key[2] == 0x05 && s_sent_pressed[2]); // b
+    run_macro(1);
+}
+
 int main(void) {
     // EEPROM keeps keys as 16-bit VIA codes: every internal code VIA can set, and every kind
     // in the default keymap, must come back unchanged
@@ -190,6 +244,7 @@ int main(void) {
     assert(typed + 1 == 0x7E - 0x20 + 1); // all of printable ASCII
     assert_macro_types('\n', 0x28, false);
     assert_macro_types('\t', 0x2B, false);
+    test_macro_holds();
 
     puts("via keycode translation tests passed");
     return 0;

@@ -484,7 +484,9 @@ static void test_usb_hid_reports_and_zero_queue(void) {
     usb_process_key(K_A, true);
     assert(s_send_report_count == 2);
 
-    // Release K_A
+    // Release K_A: the first holder's release keeps it, the last one's sends the release
+    usb_process_key(K_A, false);
+    assert(s_send_report_count == 2 && s_last_sent_report.Keycodes[0] == K_A);
     usb_process_key(K_A, false);
     assert(s_send_report_count == 3);
     assert(s_last_sent_report.Keycodes[0] == 0);
@@ -547,6 +549,88 @@ static void test_usb_matrix_batch(void) {
     assert(s_last_sent_report.Modifier == MOD_LSHIFT && s_last_sent_report.Keycodes[1] == 0);
 }
 
+static bool report_has(uint8_t kc) {
+    for (int i = 0; i < 6; i++)
+        if (s_last_sent_report.Keycodes[i] == kc) return true;
+    return false;
+}
+
+// A key or modifier goes up with its last holder, whichever path pressed it
+static void test_usb_shared_holds(void) {
+    usb_init();
+    // Held Left Shift, then a Mod-Tap(LShift) hold or a sent one-shot Shift ends: Shift stays
+    usb_process_key(K_LSFT, true);
+    usb_process_modifiers(MOD_LSHIFT, true);
+    usb_process_modifiers(MOD_LSHIFT, false);
+    assert(s_last_sent_report.Modifier == MOD_LSHIFT);
+    usb_process_key(K_LSFT, false);
+    assert(s_last_sent_report.Modifier == 0);
+
+    // Two modified keys with the same mod (weak mods): releasing one keeps the mod for the other
+    usb_process_key_with_modifiers(MOD_RALT, K_A, true);
+    usb_process_key_with_modifiers(MOD_RALT, K_B, true);
+    usb_process_key_with_modifiers(MOD_RALT, K_A, false);
+    assert(s_last_sent_report.Modifier == MOD_RALT && report_has(K_B) && !report_has(K_A));
+    usb_process_key_with_modifiers(MOD_RALT, K_B, false);
+    assert(s_last_sent_report.Modifier == 0 && !report_has(K_B));
+
+    // A plain key and a modified key with the same keycode
+    usb_process_key(K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, false);
+    assert(s_last_sent_report.Modifier == 0 && report_has(K_A));
+    usb_process_key(K_A, false);
+    assert(!report_has(K_A));
+
+    // Two keys on the same keycode in one scan (batched)
+    usb_process_batched_key(K_C, true);
+    usb_process_batched_key(K_C, true);
+    usb_flush_batched_keys();
+    usb_process_batched_key(K_C, false);
+    usb_flush_batched_keys();
+    assert(report_has(K_C));
+    usb_process_batched_key(K_C, false);
+    usb_flush_batched_keys();
+    assert(!report_has(K_C));
+
+    // Releases with no holder are ignored, never underflow
+    usb_process_key(K_D, false);
+    usb_process_modifiers(MOD_LCTRL, false);
+    usb_process_key_with_modifiers(MOD_LGUI, 0, false);
+    usb_process_key(K_D, true);
+    usb_process_modifiers(MOD_LCTRL, true);
+    assert(report_has(K_D) && s_last_sent_report.Modifier == MOD_LCTRL);
+    usb_process_key(K_D, false);
+    usb_process_modifiers(MOD_LCTRL, false);
+    assert(!report_has(K_D) && s_last_sent_report.Modifier == 0);
+
+    // Counts saturate at 255 instead of wrapping to zero
+    for (int i = 0; i < 300; i++) {
+        usb_process_key(K_E, true);
+        usb_process_modifiers(MOD_LALT, true);
+    }
+    for (int i = 0; i < 254; i++) {
+        usb_process_key(K_E, false);
+        usb_process_modifiers(MOD_LALT, false);
+    }
+    assert(report_has(K_E) && s_last_sent_report.Modifier == MOD_LALT);
+    usb_process_key(K_E, false);
+    usb_process_modifiers(MOD_LALT, false);
+    assert(!report_has(K_E) && s_last_sent_report.Modifier == 0);
+
+    // usb_init clears every count
+    usb_process_key(K_F, true);
+    usb_process_key(K_F, true);
+    usb_process_modifiers(MOD_RGUI, true);
+    usb_init();
+    usb_process_key(K_F, true);
+    usb_process_key(K_F, false);
+    usb_process_modifiers(MOD_RGUI, true);
+    usb_process_modifiers(MOD_RGUI, false);
+    assert(!report_has(K_F) && s_last_sent_report.Modifier == 0);
+    printf("  ✔ test_usb_shared_holds passed\n");
+}
+
 int main(void) {
     printf("\n=== Running ECK Host-Based C Core Unit Tests ===\n\n");
 
@@ -567,6 +651,7 @@ int main(void) {
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();
     test_usb_matrix_batch();
+    test_usb_shared_holds();
 
     printf("\n🎉 All C core unit tests passed successfully!\n\n");
     return 0;

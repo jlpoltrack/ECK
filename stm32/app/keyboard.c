@@ -254,11 +254,12 @@ void keyboard_virtual_release(uint8_t slot, uint32_t key) {
     s_virtual_depth--;
 }
 
-void keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed) {
-    if (s_virtual_depth >= VIRTUAL_DEPTH_MAX) return;
+bool keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed) {
+    if (s_virtual_depth >= VIRTUAL_DEPTH_MAX) return false;
     s_virtual_depth++;
     process_matrix_action(KEYBOARD_VIRTUAL_ROW, slot, key, pressed, false);
     s_virtual_depth--;
+    return true;
 }
 #endif
 
