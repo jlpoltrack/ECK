@@ -56,19 +56,20 @@ static inline uint16_t adc_read_sample(void) {
 }
 
 #ifdef HHKB_JIS
-/* JIS: six matrix positions have no key (LAYOUT); they are read for timing but never pressed. */
-static matrix_row_t s_has_key[MATRIX_ROWS];
+/* JIS: six matrix positions have no key (LAYOUT) and are never read. Their reading stays 0 and their
+ * bit untouched (every caller's matrix starts at 0), so they are never pressed or calibrated. */
+static uint8_t s_col_rows[MATRIX_COLS]; /* bit r: the column has a key on row r */
 
-static void has_key_init(void) {
+static void col_rows_init(void) {
     static const struct { uint8_t r, c; } layout[] = LAYOUT;
     for (size_t i = 0; i < sizeof(layout) / sizeof(layout[0]); i++)
-        s_has_key[layout[i].r] |= (matrix_row_t)(1U << layout[i].c);
+        s_col_rows[layout[i].c] |= (uint8_t)(1U << layout[i].r);
 }
 #endif
 
 void eck_matrix_hardware_init(void) {
 #ifdef HHKB_JIS
-    has_key_init();
+    col_rows_init();
 #endif
 #ifdef HHKB_HYBRID
     hybrid_hardware_init();
@@ -145,6 +146,9 @@ static void report_half(uint8_t first, uint8_t end, const matrix_row_t *matrix, 
     if (!rest && !peaks && !debug) return;
     for (uint8_t col = first; col < end; col++) {
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+#ifdef HHKB_JIS
+            if (!(s_col_rows[col] & (1U << row))) continue; /* no key: not read */
+#endif
             uint16_t val = s_raw[col][row];
             if (rest) eck_cal_accumulate_baseline(col, row, val);
             if (peaks) eck_cal_record_peak(col, row, val);
@@ -227,8 +231,14 @@ bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
 
         GPIOB->BSRR = col_mux_bsrr[col];
         uint16_t settle_start = (uint16_t)TIM2->CNT;
+#ifdef HHKB_JIS
+        uint8_t col_rows = s_col_rows[col];
+#endif
 
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+#ifdef HHKB_JIS
+            if (!(col_rows & (1U << row))) continue; /* no key: not read, bit stays clear */
+#endif
             matrix_row_t prev_row = current_matrix[row];
 
             scan_wait_since(settle_start, 2);
@@ -268,9 +278,6 @@ bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
                 }
             }
 
-#ifdef HHKB_JIS
-            is_pressed = is_pressed && (s_has_key[row] & (1U << col));
-#endif
             if (is_pressed) current_matrix[row] |= (1U << col);
             else current_matrix[row] &= ~(1U << col);
 

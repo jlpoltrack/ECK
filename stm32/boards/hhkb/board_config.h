@@ -28,7 +28,7 @@
 #define HHKB_ROW_MASK 0x0C07U /* row strobes PB0, PB1, PB2, PB10, PB11 */
 #define USB_PRODUCT_ID 0x4012 /* test ID beside the ANSI HHKB's 0x4010 (docs/deferred.md) */
 #define USB_HID_COUNTRY_CODE 15 /* Japan (Katakana), as PFU's JIS firmware */
-#define BOARD_SCAN_RATE 3 /* USB 500 Hz: 75 readings make a scan longer than 1 ms (docs/models.md#jis) */
+#define BOARD_SCAN_RATE 3 /* USB 500 Hz: the JIS scan has measured over 1 ms (docs/models.md#jis) */
 
 // {ROW, COL} per physical key, rows top to bottom (PFU's JIS key table)
 // clang-format off
