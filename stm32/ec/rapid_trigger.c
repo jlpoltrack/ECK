@@ -71,6 +71,12 @@ bool rt_update(rt_key_t *k, const rt_cfg_t *c, uint16_t raw) {
         return false;
     }
 
+    /* Over-travel past the calibrated bottom must not anchor ext deeper, or easing back to a
+     * still-bottomed key releases it under RT. Thresholds are <= 1000, so no decision changes. */
+    if (v > RT_FULL_SCALE) {
+        v = RT_FULL_SCALE;
+    }
+
     /* Classic mode: fixed actuation point with release hysteresis. */
     if (!c->rt_enabled) {
         int16_t rel = (c->act_pm > c->release_pm) ? (int16_t)(c->act_pm - c->release_pm) : (int16_t)c->reset_pm;
