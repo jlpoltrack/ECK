@@ -260,8 +260,10 @@ const uint32_t keymap[3][NUM_KEYS] = {
 };
 const size_t keymap_layers = 3;
 
+#define VIAL_ENABLE // Layer Lock is a Vial feature
 #include "layers.h"
 #include "layers.c"
+#undef VIAL_ENABLE
 
 via_storage_t via_storage;
 
@@ -300,8 +302,11 @@ static void test_layers_stack_and_fallthrough(void) {
     assert(layers_lookup_key(0, 1) == K_NULL);
     dynamic_keymap[1][1] = K_TRNS;
 
-    // Toggle Layer 1 off
+    // TG only flips the persistent bit: the held layer stays until its key is released
     layers_toggle(1);
+    layers_toggle(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
     assert(layers_get_active() == 0);
     assert(layers_lookup_key(0, 0) == K_A); // Restores Layer 0
 
@@ -331,6 +336,111 @@ static void test_layers_beyond_keymap_ignored(void) {
     layers_set_state(1U << 12);
     assert(layers_get_state() == 1 && layers_lookup_key(0, 0) == K_A);
     printf("  ✔ test_layers_beyond_keymap_ignored passed\n");
+}
+
+// Every momentary holder of a layer counts; persistent bits are separate
+static void test_layers_shared_holds(void) {
+    layers_init();
+    // Two MO(1) keys: releasing one keeps layer 1
+    layers_on(1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // An MO release never ends a TG; a TG off never ends a hold
+    layers_toggle(1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_active() == 1 && layers_get_persistent_state() == 3);
+    layers_on(1);
+    layers_toggle(1);
+    assert(layers_get_active() == 1 && layers_get_persistent_state() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // layers_set_state (the system layer) keeps held layers held, without latching them
+    layers_on(1);
+    layers_set_state(layers_get_persistent_state() | (1U << 2));
+    assert(layers_get_state() == 7 && layers_get_persistent_state() == 5);
+    layers_off(1);
+    assert(layers_get_state() == 5);
+    layers_set_state(1);
+
+    // A release with no holder is ignored, never underflows
+    layers_off(2);
+    layers_on(2);
+    assert(layers_get_active() == 2);
+    layers_off(2);
+    assert(layers_get_state() == 1);
+
+    // Counts saturate: 300 holders end after 255 releases, and extra releases don't wrap
+    for (int i = 0; i < 300; i++) layers_on(1);
+    for (int i = 0; i < 254; i++) layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // Layer Up/Down edit the persistent bits: no hold is left for a release to end
+    layers_on(1);
+    layers_step(true); // from held layer 1 to layer 2
+    assert(layers_get_active() == 2 && layers_get_persistent_state() == 5);
+    layers_off(1);
+    assert(layers_get_state() == 5);
+    layers_step(false);
+    assert(layers_get_state() == 1);
+    layers_step(false); // nothing below the base layer
+    assert(layers_get_state() == 1);
+    layers_step(true);
+    layers_step(true);
+    layers_step(true); // no layer 3 in this keymap
+    assert(layers_get_state() == 7 && layers_get_active() == 2);
+
+    // Init clears every hold and persistent bit
+    layers_on(1);
+    layers_init();
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+    printf("  ✔ test_layers_shared_holds passed\n");
+}
+
+static void test_layers_lock(void) {
+    layers_init();
+    // Lock a held layer: it outlives its key; unlock turns it off
+    layers_on(1);
+    layers_lock_toggle(1);
+    layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 1);
+
+    // Unlock while still held: on until the key is released
+    layers_on(2);
+    layers_lock_toggle(2);
+    layers_lock_toggle(2);
+    assert(layers_get_active() == 2);
+    layers_off(2);
+    assert(layers_get_state() == 1);
+
+    // TG off drops the lock; the next Layer Lock locks again
+    layers_lock_toggle(1);
+    layers_toggle(1);
+    assert(layers_get_state() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_active() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 1);
+
+    // Never the base layer, nor one the keymap lacks
+    layers_lock_toggle(0);
+    layers_lock_toggle(5);
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    printf("  ✔ test_layers_lock passed\n");
 }
 
 // --- Test 3: USB HID Report Engine (Zero-Queue) ---
@@ -451,6 +561,8 @@ int main(void) {
     printf("\n[2/3] Testing Layers subsystem...\n");
     test_layers_stack_and_fallthrough();
     test_layers_beyond_keymap_ignored();
+    test_layers_shared_holds();
+    test_layers_lock();
 
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();

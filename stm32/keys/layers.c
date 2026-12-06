@@ -15,8 +15,15 @@
 // Current highest active layer index (0..15)
 uint8_t layer = 0;
 
-// Layer state bitmask (bit 0 is active by default for base layer)
+// Effective layers: persistent bits | held layers (base layer 0 when none)
 static uint16_t layer_state = 1;
+// Persistent layers (TG, Layer Lock, Layer Up/Down, layers_set_state) stay on until turned off
+static uint16_t s_persistent = 1;
+// Momentary holders per layer (MO, layer-tap, one-shot layer): on until the last releases
+static uint8_t s_holds[16];
+#ifdef VIAL_ENABLE
+static uint16_t s_locked; // Layer Lock: locked layers, each also a persistent bit
+#endif
 
 // Flat key index lookup table: layout_map[row][col] = flat layout index or 0xFF (unmapped)
 static uint8_t layout_map[NUM_ROWS][NUM_COLS];
@@ -56,8 +63,12 @@ void layers_init(void) {
             layout_map[layout[i].r][layout[i].c] = (uint8_t)i;
         }
     }
-    layer_state = 1;
+    layer_state = s_persistent = 1;
+    memset(s_holds, 0, sizeof(s_holds));
     layer = 0;
+#ifdef VIAL_ENABLE
+    s_locked = 0;
+#endif
 }
 
 /**
@@ -79,76 +90,101 @@ uint8_t layers_get_active(void) {
 }
 
 /**
- * @brief Get the full 16-bit layer bitmask state.
+ * @brief Get the effective 16-bit layer bitmask: persistent and held layers.
  */
 uint16_t layers_get_state(void) {
     return layer_state;
 }
 
-#ifdef VIAL_ENABLE
-static uint16_t s_locked; // Layer Lock: these layers ignore layers_off
-
-void layers_lock_toggle(uint8_t layer_idx) {
-    if (layer_idx == 0) return;
-    s_locked ^= (uint16_t)(1U << layer_idx);
-    if (!(s_locked & (1U << layer_idx))) layers_off(layer_idx);
+/**
+ * @brief Get the persistent layers only, without the momentary holds.
+ */
+uint16_t layers_get_persistent_state(void) {
+    return s_persistent;
 }
-#define LAYER_LOCKED(i) (s_locked & (1U << (i)))
-#define DROP_STALE_LOCKS() (s_locked &= layer_state)
+
+#ifdef VIAL_ENABLE
+#define DROP_STALE_LOCKS() (s_locked &= s_persistent)
 #else
-#define LAYER_LOCKED(i) 0
 #define DROP_STALE_LOCKS() ((void)0)
 #endif
 
-/**
- * @brief Set the full layer bitmask state and recalculate the active layer index.
- * @param state New 16-bit layer bitmask.
- */
-void layers_set_state(uint16_t state) {
+// Recompute the effective state from the persistent bits and the holds
+static void publish(void) {
+    uint16_t state = s_persistent;
+    for (unsigned i = 0; i < 16; i++) {
+        if (s_holds[i]) state |= (uint16_t)(1U << i);
+    }
     state &= valid_layers();
-    layer_state = state ? state : 1;
+    layer_state = state ? state : 1; // the base layer when nothing else is on
     layer = compute_active_layer(layer_state);
     DROP_STALE_LOCKS();
 }
 
+#ifdef VIAL_ENABLE
+// Layer Lock: lock makes the layer persistent, so it outlives its momentary key; unlock clears it
+void layers_lock_toggle(uint8_t layer_idx) {
+    if (layer_idx == 0 || layer_idx >= layers_get_count()) return;
+    uint16_t bit = (uint16_t)(1U << layer_idx);
+    s_locked ^= bit;
+    if (s_locked & bit) s_persistent |= bit;
+    else s_persistent &= (uint16_t)~bit;
+    publish();
+}
+#endif
+
 /**
- * @brief Enable a specific layer in the active layer bitmask.
+ * @brief Set the persistent layer bitmask; held layers stay on until released.
+ * @param state New 16-bit persistent bitmask; layers the keymap does not have are dropped.
+ */
+void layers_set_state(uint16_t state) {
+    s_persistent = state & valid_layers();
+    publish();
+}
+
+/**
+ * @brief Add a momentary holder of a layer (MO, layer-tap hold, one-shot layer).
  * @param layer_idx Layer index; one the keymap does not have is ignored.
  */
 void layers_on(uint8_t layer_idx) {
     if (layer_idx < layers_get_count()) {
-        layer_state |= (1U << layer_idx);
-        layer = compute_active_layer(layer_state);
+        if (s_holds[layer_idx] != UINT8_MAX) s_holds[layer_idx]++;
+        publish();
     }
 }
 
 /**
- * @brief Disable a specific layer in the active layer bitmask (base layer 0 fallback guaranteed).
+ * @brief Release one momentary holder of a layer: it turns off with the last, unless persistent.
  * @param layer_idx Layer index; one the keymap does not have is ignored.
  */
-
 void layers_off(uint8_t layer_idx) {
-    if (layer_idx < layers_get_count() && !LAYER_LOCKED(layer_idx)) {
-        layer_state &= ~(1U << layer_idx);
-        if (layer_state == 0) {
-            layer_state = 1; // Default base layer always remains active
-        }
-        layer = compute_active_layer(layer_state);
+    if (layer_idx < layers_get_count()) {
+        if (s_holds[layer_idx]) s_holds[layer_idx]--;
+        publish();
     }
 }
 
 /**
- * @brief Toggle the state of a specific layer in the active bitmask.
+ * @brief Toggle a layer's persistent bit (TG); a held layer stays on until released.
  * @param layer_idx Layer index; one the keymap does not have is ignored.
  */
 void layers_toggle(uint8_t layer_idx) {
     if (layer_idx < layers_get_count()) {
-        layer_state ^= (1U << layer_idx);
-        if (layer_state == 0) {
-            layer_state = 1;
-        }
-        layer = compute_active_layer(layer_state);
-        DROP_STALE_LOCKS();
+        s_persistent ^= (uint16_t)(1U << layer_idx);
+        publish();
+    }
+}
+
+/**
+ * @brief Layer Up/Down: turn on the layer above the active one, or turn the active one off,
+ * as persistent state. A held active layer stays on until its key is released.
+ */
+void layers_step(bool up) {
+    uint8_t active = layers_get_active();
+    if (up && active + 1 < layers_get_count()) {
+        layers_set_state((uint16_t)(s_persistent | (1U << (active + 1))));
+    } else if (!up && active > 0) {
+        layers_set_state((uint16_t)(s_persistent & ~(1U << active)));
     }
 }
 

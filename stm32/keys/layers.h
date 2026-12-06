@@ -18,20 +18,29 @@ void layers_init(void);
 // Get the highest active layer index
 uint8_t layers_get_active(void);
 
-// Get the current 16-bit layer state bitmask
+/* Effective layers = persistent bits (TG, Layer Lock, Layer Up/Down, layers_set_state)
+ * | momentary holds (layers_on/layers_off, counted per layer). */
+
+// Get the effective 16-bit layer state bitmask
 uint16_t layers_get_state(void);
 
-// Directly set the layer state bitmask
+// Get the persistent bits only (to edit them without latching a held layer)
+uint16_t layers_get_persistent_state(void);
+
+// Set the persistent bitmask; held layers stay on until released
 void layers_set_state(uint16_t state);
 
-// Activate a layer in the bitmask
+// Add a momentary holder of a layer; every call needs one layers_off
 void layers_on(uint8_t layer_idx);
 
-// Deactivate a layer in the bitmask
+// Release one holder: the layer turns off with the last, unless persistent
 void layers_off(uint8_t layer_idx);
 
-// Toggle a layer in the bitmask
+// Toggle a layer's persistent bit
 void layers_toggle(uint8_t layer_idx);
+
+// Layer Up (true) / Layer Down (false) on the persistent bits
+void layers_step(bool up);
 
 #ifdef VIAL_ENABLE
 // Layer Lock: keep a layer on after its momentary key is released (again to unlock)
