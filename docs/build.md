@@ -2,20 +2,20 @@
 
 # Build
 
-Run from the repository root. Output goes to `build/<variant>/`: `hhkb_ec_<variant>.elf`, `.bin` (raw Bank 2 image) and `.hfb` (PFU update container). Building does not flash.
+Run from the repository root. Output goes to `build/<variant>/`: `eck_<variant>.elf`, `.bin` (raw Bank 2 image) and `.hfb` (PFU update container). Building does not flash.
 
 ```bash
-./build.sh hybrid    # build/hybrid/hhkb_ec_hybrid.{bin,hfb}
-./build.sh classic   # build/classic/hhkb_ec_classic.{bin,hfb}
-./build.sh type_s    # build/type_s/hhkb_ec_type_s.{bin,hfb}
-./build.sh hybrid_jis   # build/hybrid_jis/hhkb_ec_hybrid_jis.{bin,hfb}: JIS (docs/models.md#jis)
-./build.sh type_s_jis   # build/type_s_jis/hhkb_ec_type_s_jis.{bin,hfb}
-./build.sh r3s       # build/r3s/hhkb_ec_r3s.{bin,rfb} (Realforce R3S; flash with tools/r3s/r3s_backup.py flash)
+./build.sh hybrid    # build/hybrid/eck_hybrid.{bin,hfb}
+./build.sh classic   # build/classic/eck_classic.{bin,hfb}
+./build.sh type_s    # build/type_s/eck_type_s.{bin,hfb}
+./build.sh hybrid_jis   # build/hybrid_jis/eck_hybrid_jis.{bin,hfb}: JIS (docs/models.md#jis)
+./build.sh type_s_jis   # build/type_s_jis/eck_type_s_jis.{bin,hfb}
+./build.sh r3s       # build/r3s/eck_r3s.{bin,rfb} (Realforce R3S; flash with tools/r3s/r3s_backup.py flash)
 ```
 
 - `-c` cleans first (including `nrf52/_build` and `nrf52/_build_jis`).
 - Vial is on by default; `cmake -DECK_VIAL=OFF` builds VIA-only ([Vial](vial.md)).
-- `-d A,B` adds bench options: `HHKB_ADC_DIAGNOSTICS` (per-key readings over VIA for `tools/bench/key_depth.py`), `HHKB_SCAN_DIAGNOSTICS` (scan timing counters, shown by the Polling Rate Monitor), `HHKB_HYBRID_TEST_CMD` (bridge commands over SWD for `tools/bench/hybrid_cmd.py`).
+- `-d A,B` adds bench options: `ECK_ADC_DIAGNOSTICS` (per-key readings over VIA for `tools/bench/key_depth.py`), `ECK_SCAN_DIAGNOSTICS` (scan timing counters, shown by the Polling Rate Monitor), `HHKB_HYBRID_TEST_CMD` (bridge commands over SWD for `tools/bench/hybrid_cmd.py`).
 - The Hybrid build first builds the nRF52 app (`nrf52/`) and packs it with Nordic's S132 v7.2.0 SoftDevice from the nRF5 SDK 17.1.1 (`$NRF5_SDK_ROOT`, else `../../SDKs/` or `../`); without the SDK only the `.bin` is built.
 - Classic and Type-S share one image; only the `.hfb` model ID and version differ.
 - Builds are warning-free with `-Wall -Wextra`.
@@ -47,18 +47,18 @@ Both CRCs: reflected polynomial `0x8408`, initial `0xFFFF`, no final XOR.
 
 ## Flash and RAM usage
 
-Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At 2026-11-21 (with Vial, which adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
+Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.10.0 (2026-12-06; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
 
 | Variant | Bank 2 image | RAM at link time |
 | --- | --- | --- |
-| Hybrid | 49,756 bytes (75.9 %) | 15,672 bytes (76.5 %) |
-| Classic, Type-S | 41,304 bytes (63.0 %) | 14,704 bytes (71.8 %) |
-| Realforce R3S | 42,260 bytes (64.5 %) | 17,464 bytes (85.3 %) |
+| Hybrid | 54,056 bytes (82.5 %) | 16,080 bytes (78.5 %) |
+| Classic, Type-S | 42,856 bytes (65.4 %) | 14,776 bytes (72.1 %) |
+| Realforce R3S | 43,440 bytes (66.3 %) | 17,560 bytes (85.7 %) |
 
 RAM is the static layout (RAM code, `.data`, `.bss` with all task stacks; FreeRTOS has no heap) plus the 1 KB reserved for the interrupt stack (static worst case ~720 B, [bench.md](bench.md#stack-sizes)). That stack grows down from the top of RAM into everything unused (3 KB+ more); task stacks are fixed arrays in `.bss`, sized from `tools/stack_depth.py` worst cases.
 
 ## CI and releases
 
-[CI](../.github/workflows/ci.yml) runs on every push and pull request (except pushes that change only docs, Markdown or images) with the Arm GNU Toolchain 15.3.Rel2 (SHA-256 pinned, cached), the same compiler as bench builds: host tests, then clean builds of all three variants (fetching the nRF5 SDK, SHA-256 checked, so the Hybrid `.hfb` is built), the two JIS variants and the boot stub (`make -C stm32/boot`). Each run uploads the Hybrid images and the JIS images (with `via_jis.json`) as artifacts.
+[CI](../.github/workflows/ci.yml) runs on every push and pull request (except pushes that change only docs, Markdown or images) with the Arm GNU Toolchain 15.3.Rel2 (SHA-256 pinned, cached), the same compiler as bench builds: host tests, then clean builds of the three ANSI HHKB variants (fetching the nRF5 SDK, SHA-256 checked, so the Hybrid `.hfb` is built), the two JIS variants, the R3S and the boot stub (`make -C stm32/boot`). Each run uploads the Hybrid images and the JIS images (with `via_jis.json`) as artifacts.
 
-A `v*` tag also publishes a GitHub release with the three ANSI `.hfb` files, the two JIS `.hfb` files and `via_jis.json`, the R3S `.rfb` and `r3s_via.json`, `hybrid_boot.bin` and `eck-web-flasher-<tag>.zip` (the web flasher with those images, built by `tools/web_bundle.sh`; serve it with e.g. `python3 -m http.server`). `.github/workflows/pages.yml` then publishes the web flasher with that release's images to <https://jlpoltrack.github.io/ECK/>; run it from the Actions tab to republish.
+A `v*` tag also publishes a GitHub release with the three ANSI `.hfb` files, the two JIS `.hfb` files and `via_jis.json`, `via.json`, the R3S `.rfb` and `r3s_via.json`, `hybrid_boot.bin`, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `eck-web-flasher-<tag>.zip` (the web flasher with those images, built by `tools/web_bundle.sh`; serve it with e.g. `python3 -m http.server`). `.github/workflows/pages.yml` then publishes the web flasher with that release's images to <https://jlpoltrack.github.io/ECK/>; run it from the Actions tab to republish.

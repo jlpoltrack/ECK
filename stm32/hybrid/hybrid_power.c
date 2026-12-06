@@ -181,7 +181,7 @@ static bool key_wake_scan(matrix_row_t prev[MATRIX_ROWS]) {
     matrix_row_t cur[MATRIX_ROWS];
     memcpy(cur, prev, sizeof(cur));
     RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
-    (void)hhkb_matrix_scan_raw(cur);
+    (void)eck_matrix_scan_raw(cur);
     RCC->APB2ENR &= ~RCC_APB2ENR_ADC1EN;
     bool pressed = false;
     for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
@@ -218,7 +218,7 @@ __attribute__((noreturn)) static void enter_off(void) {
         GPIOB->BSRR = HHKB_ROW_MASK;    /* rows deselected */
         GPIOC->BSRR = 1U << 14;                                         /* sensor supply */
         uint16_t t0 = (uint16_t)TIM2->CNT;
-        while ((uint16_t)(TIM2->CNT - t0) < SENSOR_SETTLE_US * HHKB_SCAN_TIMER_TICKS_PER_US) {}
+        while ((uint16_t)(TIM2->CNT - t0) < SENSOR_SETTLE_US * ECK_SCAN_TIMER_TICKS_PER_US) {}
         (void)key_wake_scan(keys); /* what is held now */
     }
 

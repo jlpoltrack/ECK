@@ -56,8 +56,8 @@ void keyboard_handle_press(uint8_t row, uint8_t col);
 /* A key pressed by a feature, with a real press's steps; returns the key to release later */
 uint32_t keyboard_virtual_press(uint8_t slot, uint32_t key);
 void keyboard_virtual_release(uint8_t slot, uint32_t key);
-/* Just the key action (macro playback) */
-void keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed);
+/* Just the key action (macro playback); false when dropped as nested too deep */
+bool keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed);
 #endif
 
 /* Power Saving (dip_switch.c): true blocks USB remote wakeup on a key press. */

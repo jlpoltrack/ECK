@@ -28,7 +28,7 @@ A cross-platform alternative to Keymap Tool that talks to Bank 1's update interf
 
 ```bash
 uv run --with hidapi python3 tools/hhkb_flasher.py --info      # check the model it sees
-uv run --with hidapi python3 tools/hhkb_flasher.py build/<variant>/hhkb_ec_<variant>.hfb
+uv run --with hidapi python3 tools/hhkb_flasher.py build/<variant>/eck_<variant>.hfb
 ```
 
 Before sending, it checks both CRCs, that the model in the file matches the keyboard, and that the reset vector points into Bank 2. `--skip-crc` and `--skip-model-check` turn off the local checks (Bank 1 still validates the image); `--force` skips the reset-vector check for custom images.

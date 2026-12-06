@@ -14,7 +14,7 @@ from swd_attach import attach
 
 from repo_paths import REPO  # noqa: E402
 
-ELF = REPO / "build/hybrid/hhkb_ec_hybrid.elf"
+ELF = REPO / "build/hybrid/eck_hybrid.elf"
 CMDS = {"pair": 1, "clear": 2, "disconnect": 3, "select": 4, "cancel": 5, "delete": 6}
 
 

@@ -18,6 +18,7 @@
 
 // Project includes
 #include "config.h"
+#include "ec_settings.h"
 #include "keys.h"
 #include "platform.h"
 #include "matrix.h"
@@ -90,17 +91,14 @@ void keyboard_init(void) {
     keyboard_platform_init();
 }
 
+// Layer 2 in System 2: part of the base, with the default layer (indicators_system.c sets it)
+static uint16_t system_layer(void) {
+    return eck_get_system() ? (uint16_t)(1U << 2) : 0U;
+}
+
 static bool process_system_key(uint32_t key, bool pressed) {
-    if (key == K_LYRUP) {
-        if (pressed && (layers_get_active() + 1 < layers_get_count())) {
-            layers_on(layers_get_active() + 1);
-        }
-        return true;
-    }
-    if (key == K_LYRDWN) {
-        if (pressed && (layers_get_active() > 0)) {
-            layers_off(layers_get_active());
-        }
+    if (key == K_LYRUP || key == K_LYRDWN) {
+        if (pressed) layers_step(key == K_LYRUP); // persistent: no hold left for a release to end
         return true;
     }
     if (key == K_BOOTLOADER) {
@@ -162,6 +160,20 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
         return;
     }
 
+    // 3b. TO(layer): that layer over the base only; DF(layer): new default layer. On press, as QMK.
+    if ((key & 0xFF000000) == KIND_TO || (key & 0xFF000000) == KIND_DF) {
+        uint8_t lyr = (uint8_t)(key & 0xFF);
+        if (pressed && lyr < layers_get_count()) {
+            if ((key & 0xFF000000) == KIND_DF) { // DF swaps out the old default, which may be layer 2
+                layers_set_default(lyr);
+                layers_set_state((uint16_t)(layers_get_persistent_state() | system_layer()));
+            } else { // the base is the default layer, and layer 2 in System 2
+                layers_set_state((uint16_t)(layers_get_default() | system_layer() | (1U << lyr)));
+            }
+        }
+        return;
+    }
+
     // 4. Modified Key (e.g. LSFT(KC_A), LCTL(KC_C))
     if ((key & 0xFF000000) == KIND_MK) {
         uint8_t mod_mask = (uint8_t)((key >> 8) & 0xFF);
@@ -209,7 +221,8 @@ static void handle_press(uint8_t row, uint8_t col, bool batched) {
 #ifdef VIAL_ENABLE
     key = vial_features_on_press(row, col, key);
 #endif
-    keyboard_record_pressed_key(row, col, key);
+    // Nothing (K_NULL) when it resolved to nothing: its release must not look the key up again
+    keyboard_record_pressed_key(row, col, key ? key : K_NULL);
 
     // Notify One-Shot subsystem of key press
     oneshot_on_key_press(key);
@@ -262,11 +275,12 @@ void keyboard_virtual_release(uint8_t slot, uint32_t key) {
     s_virtual_depth--;
 }
 
-void keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed) {
-    if (s_virtual_depth >= VIRTUAL_DEPTH_MAX) return;
+bool keyboard_process_virtual(uint8_t slot, uint32_t key, bool pressed) {
+    if (s_virtual_depth >= VIRTUAL_DEPTH_MAX) return false;
     s_virtual_depth++;
     process_matrix_action(KEYBOARD_VIRTUAL_ROW, slot, key, pressed, false);
     s_virtual_depth--;
+    return true;
 }
 #endif
 

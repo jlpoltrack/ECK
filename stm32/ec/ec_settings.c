@@ -28,7 +28,7 @@
 #endif
 #define BLE_SCAN_RATE 2U /* Bluetooth, fixed: 250 Hz, above the 7.5-15 ms connection interval and kind to batteries */
 #define CAL_BASELINE_SAMPLES 16U
-#define HHKB_SETTINGS_SAVE_DELAY_MS 500U
+#define ECK_SETTINGS_SAVE_DELAY_MS 500U
 
 /* Per-key bit masks. KEY_BIT and the two-word mask macros keep the HHKB's original code. */
 #define KEY_INDEX(col, row) ((col) * MATRIX_ROWS + (row))
@@ -88,7 +88,7 @@ static uint8_t s_tapping_term_10ms = 22; // 220 ms
 static uint8_t s_quick_tap_10ms = 15;    // 150 ms
 static uint8_t s_permissive_hold = 1;
 #ifdef HHKB_HYBRID
-static const uint8_t k_led_default[2] = {HHKB_LED_MODE_BLE, 0}; // stock: off except status patterns
+static const uint8_t k_led_default[2] = {ECK_LED_MODE_BLE, 0}; // stock: off except status patterns
 #else
 static const uint8_t k_led_default[2] = {2, 3};
 #endif
@@ -168,22 +168,22 @@ static uint16_t get_default_peak(uint8_t col, uint8_t row) {
 }
 
 #define WORD_ALIGNED_SIZE(n) (((n) + 3U) & ~3U)
-bool hhkb_settings_storage_writable(void) {
-    return hhkb_settings_region_writable((volatile const uint8_t *)USER_EEPROM_ADDR,
-        sizeof(hhkb_eeprom_cal_t), offsetof(hhkb_eeprom_cal_t, rt),
-        WORD_ALIGNED_SIZE(offsetof(hhkb_eeprom_cal_t, scan_rate)),
-        sizeof(hhkb_eeprom_cal_t));
+bool eck_settings_storage_writable(void) {
+    return eck_settings_region_writable((volatile const uint8_t *)USER_EEPROM_ADDR,
+        sizeof(eck_eeprom_cal_t), offsetof(eck_eeprom_cal_t, rt),
+        WORD_ALIGNED_SIZE(offsetof(eck_eeprom_cal_t, scan_rate)),
+        sizeof(eck_eeprom_cal_t));
 }
 
-void hhkb_settings_mark_dirty(void) {
+void eck_settings_mark_dirty(void) {
     s_settings_dirty_time = xTaskGetTickCount();
     s_settings_dirty = true;
 }
 
-void hhkb_calibration_save_to_eeprom(void) {
-    if (!hhkb_settings_storage_writable()) return;
+void eck_calibration_save_to_eeprom(void) {
+    if (!eck_settings_storage_writable()) return;
 
-    hhkb_eeprom_cal_t cal;
+    eck_eeprom_cal_t cal;
     cal.magic = USER_EEPROM_MAGIC;
     cal.version = USER_EEPROM_VERSION;
     cal.led_modes = (uint8_t)((s_led_mode[0] & 0x0F) | (s_led_mode[1] << 4));
@@ -210,11 +210,11 @@ void hhkb_calibration_save_to_eeprom(void) {
             cal.peak[c][r] = s_cal_peak[c][r];
         }
     }
-    cal.crc16 = compute_crc16((const uint8_t *)&cal.baseline, sizeof(cal) - offsetof(hhkb_eeprom_cal_t, baseline));
+    cal.crc16 = compute_crc16((const uint8_t *)&cal.baseline, sizeof(cal) - offsetof(eck_eeprom_cal_t, baseline));
 
     volatile uint32_t *dst = (volatile uint32_t *)USER_EEPROM_ADDR;
     // Magic word last: a save cut short leaves no record that looks valid.
-    const size_t words = sizeof(hhkb_eeprom_cal_t) / 4;
+    const size_t words = sizeof(eck_eeprom_cal_t) / 4;
     for (size_t n = 1; n <= words; n++) {
         size_t i = n % words;
         uint32_t w; // memcpy, not a uint32_t* cast: strict aliasing let GCC drop the byte-field stores
@@ -239,15 +239,15 @@ typedef struct __attribute__((aligned(4))) {
     uint8_t  led_mode[2];
     uint8_t  system;
     uint16_t classic_release_pm;
-} hhkb_eeprom_hkcd_t;
-_Static_assert(sizeof(hhkb_eeprom_hkcd_t) == sizeof(hhkb_eeprom_cal_t) &&
-               offsetof(hhkb_eeprom_hkcd_t, rt) == offsetof(hhkb_eeprom_cal_t, rt) &&
-               offsetof(hhkb_eeprom_hkcd_t, classic_release_pm) == offsetof(hhkb_eeprom_cal_t, classic_release_pm),
+} eck_eeprom_hkcd_t;
+_Static_assert(sizeof(eck_eeprom_hkcd_t) == sizeof(eck_eeprom_cal_t) &&
+               offsetof(eck_eeprom_hkcd_t, rt) == offsetof(eck_eeprom_cal_t, rt) &&
+               offsetof(eck_eeprom_hkcd_t, classic_release_pm) == offsetof(eck_eeprom_cal_t, classic_release_pm),
                "HKCD layout");
 
 #ifndef HHKB_JIS
 /* Settings beyond calibration and rapid trigger, as the HKCD firmware read them. */
-static void load_hkcd_settings(const volatile hhkb_eeprom_hkcd_t *old) {
+static void load_hkcd_settings(const volatile eck_eeprom_hkcd_t *old) {
     uint8_t r0 = old->reserved[0], r1 = old->reserved[1], r2 = old->reserved[2];
     if (r1 >= 5 && r1 <= 50) {
         s_tapping_term_10ms = r1;
@@ -257,7 +257,7 @@ static void load_hkcd_settings(const volatile hhkb_eeprom_hkcd_t *old) {
     if (old->classic_release_pm >= 25 && old->classic_release_pm <= 1000) s_classic_release_pm = old->classic_release_pm;
     s_custom_calibration = old->custom_calibration == 1;
     for (uint8_t i = 0; i < 2; i++)
-        s_led_mode[i] = old->led_mode[i] <= HHKB_LED_MODE_MAX ? old->led_mode[i] : k_led_default[i];
+        s_led_mode[i] = old->led_mode[i] <= ECK_LED_MODE_MAX ? old->led_mode[i] : k_led_default[i];
     s_system = old->system <= 1 ? old->system : 0;
 }
 #endif
@@ -271,8 +271,8 @@ static void load_rt_cfg(const volatile rt_cfg_t *rt) {
     s_rt_cfg.rt_enabled = rt->rt_enabled;
 }
 
-void hhkb_calibration_load(void) {
-    const volatile hhkb_eeprom_cal_t *cal = (const volatile hhkb_eeprom_cal_t *)USER_EEPROM_ADDR;
+void eck_calibration_load(void) {
+    const volatile eck_eeprom_cal_t *cal = (const volatile eck_eeprom_cal_t *)USER_EEPROM_ADDR;
     rt_cfg_defaults(&s_rt_cfg);
     s_rt_cfg.act_pm = 750;
     s_classic_release_pm = 100;
@@ -284,7 +284,7 @@ void hhkb_calibration_load(void) {
 
     // A bad CRC (e.g. power lost mid-save) falls through to the defaults below.
     if (cal->magic == USER_EEPROM_MAGIC && cal->crc16 == compute_crc16((const uint8_t *)&cal->baseline,
-                                                     sizeof(*cal) - offsetof(hhkb_eeprom_cal_t, baseline))) {
+                                                     sizeof(*cal) - offsetof(eck_eeprom_cal_t, baseline))) {
         if (cal->tapping_term_10ms >= 5 && cal->tapping_term_10ms <= 50) s_tapping_term_10ms = cal->tapping_term_10ms;
         if (cal->quick_tap_10ms <= 50) s_quick_tap_10ms = cal->quick_tap_10ms;
         s_permissive_hold = (cal->flags & 1) != 0;
@@ -300,8 +300,8 @@ void hhkb_calibration_load(void) {
             s_chord_key = (cal->flags >> 6) & 1;
 #endif
             uint8_t led0 = cal->led_modes & 0x0F, led1 = cal->led_modes >> 4;
-            s_led_mode[0] = led0 <= HHKB_LED_MODE_MAX ? led0 : k_led_default[0];
-            s_led_mode[1] = led1 <= HHKB_LED_MODE_MAX ? led1 : k_led_default[1];
+            s_led_mode[0] = led0 <= ECK_LED_MODE_MAX ? led0 : k_led_default[0];
+            s_led_mode[1] = led1 <= ECK_LED_MODE_MAX ? led1 : k_led_default[1];
         } else {
             s_led_mode[0] = (cal->flags >> 6) & 3; // v1 kept LED 0 modes 0..3 only
         }
@@ -324,7 +324,7 @@ void hhkb_calibration_load(void) {
             load_rt_cfg(&cal->rt);
         }
         s_custom_calibration = true;
-        if (cal->magic == USER_EEPROM_LEGACY_MAGIC) load_hkcd_settings((const volatile hhkb_eeprom_hkcd_t *)cal);
+        if (cal->magic == USER_EEPROM_LEGACY_MAGIC) load_hkcd_settings((const volatile eck_eeprom_hkcd_t *)cal);
         stored = true;
 #endif
     }
@@ -354,8 +354,8 @@ void hhkb_calibration_load(void) {
 static bool s_reset_pending;
 static TickType_t s_reset_requested;
 
-bool hhkb_settings_reset_request(void) {
-    if (!hhkb_settings_storage_writable()) return false; /* not ECK's record: leave it */
+bool eck_settings_reset_request(void) {
+    if (!eck_settings_storage_writable()) return false; /* not ECK's record: leave it */
     s_reset_requested = xTaskGetTickCount();
     s_reset_pending = true;
     return true;
@@ -366,15 +366,15 @@ static void settings_reset(void) {
     platform_system_reset();
 }
 
-void hhkb_settings_task(void) {
+void eck_settings_task(void) {
     TickType_t now = xTaskGetTickCount();
     if (s_reset_pending && (now - s_reset_requested) >= pdMS_TO_TICKS(SETTINGS_RESET_DELAY_MS)) settings_reset();
     if (!s_settings_dirty) return;
-    if ((now - s_settings_dirty_time) >= pdMS_TO_TICKS(HHKB_SETTINGS_SAVE_DELAY_MS)) {
+    if ((now - s_settings_dirty_time) >= pdMS_TO_TICKS(ECK_SETTINGS_SAVE_DELAY_MS)) {
         taskENTER_CRITICAL();
         s_settings_dirty = false;
         taskEXIT_CRITICAL();
-        hhkb_calibration_save_to_eeprom();
+        eck_calibration_save_to_eeprom();
     }
 }
 
@@ -385,23 +385,23 @@ void hhkb_settings_task(void) {
 #endif
 static TickType_t s_cal_started;
 
-void hhkb_calibration_cancel(void) {
+void eck_calibration_cancel(void) {
     if (!s_calibration_mode) return;
     s_calibration_mode = false;
     s_capture_baseline = false;
     for (uint8_t c = 0; c < MATRIX_COLS; c++)
         for (uint8_t r = 0; r < MATRIX_ROWS; r++) rt_key_reset(&s_rt_keys[c][r]);
-    if (hhkb_get_debug_flag(DEBUG_FLAG_CAL)) debug_console_printf("[CAL] Calibration cancelled.\r\n");
+    if (eck_get_debug_flag(DEBUG_FLAG_CAL)) debug_console_printf("[CAL] Calibration cancelled.\r\n");
 }
 
-void hhkb_calibration_watch(void) {
+void eck_calibration_watch(void) {
     if (s_calibration_mode && (!tud_mounted() || xTaskGetTickCount() - s_cal_started >= pdMS_TO_TICKS(CAL_MAX_MS)))
-        hhkb_calibration_cancel();
+        eck_calibration_cancel();
 }
 
 /* Start and finish run in the VIA task: the scheduler stays paused while they change state, so
  * the higher-priority matrix task never scans (or cancels) a half-updated calibration. */
-void hhkb_calibration_start(void) {
+void eck_calibration_start(void) {
     vTaskSuspendAll();
     s_cal_started = xTaskGetTickCount();
     memset(s_cal_baseline_accum, 0, sizeof(s_cal_baseline_accum));
@@ -418,12 +418,12 @@ void hhkb_calibration_start(void) {
     s_capture_baseline = true;
     s_calibration_mode = true;
     (void)xTaskResumeAll();
-    if (hhkb_get_debug_flag(DEBUG_FLAG_CAL)) {
+    if (eck_get_debug_flag(DEBUG_FLAG_CAL)) {
         debug_console_printf("\r\n[CAL] Calibration started: capturing baseline (16 samples)...\r\n");
     }
 }
 
-void hhkb_calibration_finish(void) {
+void eck_calibration_finish(void) {
     vTaskSuspendAll();
     if (!s_calibration_mode) {
         (void)xTaskResumeAll();
@@ -444,11 +444,11 @@ void hhkb_calibration_finish(void) {
     s_calibration_mode = false;
     s_custom_calibration = true;
     (void)xTaskResumeAll();
-    if (hhkb_get_debug_flag(DEBUG_FLAG_CAL)) {
+    if (eck_get_debug_flag(DEBUG_FLAG_CAL)) {
         uint8_t count = (uint8_t)MASK_COUNT(s_calibrated_mask);
         debug_console_printf("[CAL] Calibration complete and saved to EEPROM (%u/" STR(NUM_KEYS) " keys updated).\r\n", count);
     }
-    hhkb_settings_mark_dirty();
+    eck_settings_mark_dirty();
 }
 
 #ifdef BOARD_BOOT_REST
@@ -463,15 +463,15 @@ void ec_boot_rest(uint8_t col, uint8_t row, uint16_t val) {
 }
 #endif
 
-bool hhkb_calibration_enabled(void) { return s_custom_calibration; }
-void hhkb_calibration_set_enabled(bool enabled) {
+bool eck_calibration_enabled(void) { return s_custom_calibration; }
+void eck_calibration_set_enabled(bool enabled) {
     if (s_custom_calibration == enabled) return;
     s_custom_calibration = enabled;
-    hhkb_settings_mark_dirty();
+    eck_settings_mark_dirty();
 }
-bool hhkb_is_calibrating(void) { return s_calibration_mode; }
+bool eck_is_calibrating(void) { return s_calibration_mode; }
 
-uint8_t hhkb_active_scan_rate(void) {
+uint8_t eck_active_scan_rate(void) {
 #ifdef HHKB_HYBRID
     if (hybrid_ble_update_active()) return 0; /* 50 Hz: the scan would starve the update relay */
     if (hybrid_ble_transport_active()) return BLE_SCAN_RATE;
@@ -480,7 +480,7 @@ uint8_t hhkb_active_scan_rate(void) {
 }
 /* USB host asleep: a key press there only wakes it (or nothing, with power saving), and the
  * Fn+Ctrl chords, so 50 Hz is enough. */
-bool hhkb_usb_sleep_idle_allowed(void) {
+bool eck_usb_sleep_idle_allowed(void) {
 #ifdef HHKB_HYBRID
     if (!hybrid_usb_asleep() || hybrid_ble_update_active()) return false;
 #else
@@ -488,7 +488,7 @@ bool hhkb_usb_sleep_idle_allowed(void) {
 #endif
     return !s_calibration_mode;
 }
-bool hhkb_scan_idle_allowed(void) {
+bool eck_scan_idle_allowed(void) {
 #ifdef HHKB_HYBRID
     return hybrid_on_battery() && hybrid_ble_transport_active() && !hybrid_ble_update_active() &&
            !s_calibration_mode;
@@ -497,7 +497,7 @@ bool hhkb_scan_idle_allowed(void) {
 #endif
 }
 
-uint8_t hhkb_get_hold_tap_setting(uint8_t id) {
+uint8_t eck_get_hold_tap_setting(uint8_t id) {
     switch (id) {
     case 0: return s_tapping_term_10ms;
     case 1: return s_permissive_hold;
@@ -506,14 +506,14 @@ uint8_t hhkb_get_hold_tap_setting(uint8_t id) {
     }
 }
 
-void hhkb_set_hold_tap_setting(uint8_t id, uint8_t value) {
+void eck_set_hold_tap_setting(uint8_t id, uint8_t value) {
     taskENTER_CRITICAL();
     if (id == 0 && value >= 5 && value <= 50) s_tapping_term_10ms = value;
     else if (id == 1 && value <= 1) s_permissive_hold = value;
     else if (id == 3 && value <= 50) s_quick_tap_10ms = value;
     else { taskEXIT_CRITICAL(); return; }
     taskEXIT_CRITICAL();
-    hhkb_settings_mark_dirty();
+    eck_settings_mark_dirty();
 }
 
 uint16_t hold_tap_config_value(uint8_t id) {
@@ -526,34 +526,34 @@ uint16_t hold_tap_config_value(uint8_t id) {
 }
 
 #ifdef BOARD_LED_SETTINGS
-uint8_t hhkb_get_led_style(uint8_t which) { return which ? s_led_level : s_led_colour; }
-bool hhkb_set_led_style(uint8_t which, uint8_t value) {
+uint8_t eck_get_led_style(uint8_t which) { return which ? s_led_level : s_led_colour; }
+bool eck_set_led_style(uint8_t which, uint8_t value) {
     if (value < 1 || value > (which ? 5 : 7)) return false;
     if (which) s_led_level = value;
     else s_led_colour = value;
-    hhkb_settings_mark_dirty();
+    eck_settings_mark_dirty();
     return true;
 }
 #endif
 
-uint8_t hhkb_get_led_mode(uint8_t index) { return index < 2 ? s_led_mode[index] : 0; }
-void hhkb_set_led_mode(uint8_t index, uint8_t mode) {
-    if (index < 2 && mode <= HHKB_LED_MODE_MAX) { s_led_mode[index] = mode; hhkb_settings_mark_dirty(); }
+uint8_t eck_get_led_mode(uint8_t index) { return index < 2 ? s_led_mode[index] : 0; }
+void eck_set_led_mode(uint8_t index, uint8_t mode) {
+    if (index < 2 && mode <= ECK_LED_MODE_MAX) { s_led_mode[index] = mode; eck_settings_mark_dirty(); }
 }
 
-uint8_t hhkb_get_system(void) { return s_system; }
-void hhkb_set_system(uint8_t system) {
-    if (system <= 1 && s_system != system) { s_system = system; hhkb_settings_mark_dirty(); }
+uint8_t eck_get_system(void) { return s_system; }
+void eck_set_system(uint8_t system) {
+    if (system <= 1 && s_system != system) { s_system = system; eck_settings_mark_dirty(); }
 }
 
 #ifdef BOARD_CHORD_KEY
-uint8_t hhkb_get_chord_key(void) { return s_chord_key; }
-void hhkb_set_chord_key(uint8_t key) {
-    if (key <= 1 && s_chord_key != key) { s_chord_key = key; hhkb_settings_mark_dirty(); }
+uint8_t eck_get_chord_key(void) { return s_chord_key; }
+void eck_set_chord_key(uint8_t key) {
+    if (key <= 1 && s_chord_key != key) { s_chord_key = key; eck_settings_mark_dirty(); }
 }
 #endif
 
-uint8_t hhkb_rt_get(uint8_t id) {
+uint8_t eck_rt_get(uint8_t id) {
     switch (id) {
     case 1: return s_rt_cfg.act_pm / 25;
     case 3: return s_rt_cfg.rt_enabled;
@@ -565,7 +565,7 @@ uint8_t hhkb_rt_get(uint8_t id) {
     }
 }
 
-void hhkb_rt_set(uint8_t id, uint8_t value) {
+void eck_rt_set(uint8_t id, uint8_t value) {
     taskENTER_CRITICAL();
     if (id == 3) {
         s_rt_cfg.rt_enabled = value != 0;
@@ -587,34 +587,34 @@ void hhkb_rt_set(uint8_t id, uint8_t value) {
         if (id == 11) s_rt_cfg.release_pm = pm;
     }
     taskEXIT_CRITICAL();
-    hhkb_settings_mark_dirty();
+    eck_settings_mark_dirty();
 }
 
 // Debug API
-bool hhkb_get_debug_flag(uint8_t flag) {
+bool eck_get_debug_flag(uint8_t flag) {
     return (s_debug_flags & flag) != 0;
 }
 
-void hhkb_set_debug_flag(uint8_t flag, bool enabled) {
+void eck_set_debug_flag(uint8_t flag, bool enabled) {
     if (enabled) {
         s_debug_flags |= flag;
     } else {
         s_debug_flags &= ~flag;
     }
     if (flag == DEBUG_FLAG_TOPRE) {
-        hhkb_settings_mark_dirty();
+        eck_settings_mark_dirty();
     }
 }
 
-void hhkb_record_matrix_scan(void) {
+void eck_record_matrix_scan(void) {
     s_matrix_scans_total++;
 }
 
-uint32_t hhkb_get_matrix_rate_hz(void) {
+uint32_t eck_get_matrix_rate_hz(void) {
     return s_matrix_rate_hz;
 }
 
-void hhkb_calc_rates(uint32_t elapsed_ms) {
+void eck_calc_rates(uint32_t elapsed_ms) {
     if (elapsed_ms == 0) return;
     uint32_t total = s_matrix_scans_total;
     uint32_t diff = total - s_matrix_scans_prev;
@@ -623,13 +623,13 @@ void hhkb_calc_rates(uint32_t elapsed_ms) {
 }
 
 
-void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t norm, bool is_pressed) {
+void eck_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t norm, bool is_pressed) {
     if (col >= MATRIX_COLS || row >= MATRIX_ROWS) return;
 
     uint16_t base = s_cal_baseline[col][row];
     bool was_pressed = is_reported_down(col, row);
 
-    if (!hhkb_get_debug_flag(DEBUG_FLAG_TOPRE)) return;
+    if (!eck_get_debug_flag(DEBUG_FLAG_TOPRE)) return;
 
     // 1. Immediate notification on state transitions (Press / Release)
     if (is_pressed != was_pressed) {
@@ -663,19 +663,19 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
     }
 }
 
-void hhkb_get_debug_key_str(char *buf, size_t max_len) {
+void eck_get_debug_key_str(char *buf, size_t max_len) {
     fmt_snprintf(buf, max_len, "C%u R%u (%s)", s_dbg_col, s_dbg_row, s_dbg_down ? "Pressed" : "Released");
 }
 
-void hhkb_get_debug_raw_str(char *buf, size_t max_len) {
+void eck_get_debug_raw_str(char *buf, size_t max_len) {
     fmt_snprintf(buf, max_len, "Raw:%u (B:%u P:%u)", s_dbg_raw, s_cal_baseline[s_dbg_col][s_dbg_row], s_cal_peak[s_dbg_col][s_dbg_row]);
 }
 
-void hhkb_get_debug_travel_str(char *buf, size_t max_len) {
+void eck_get_debug_travel_str(char *buf, size_t max_len) {
     fmt_snprintf(buf, max_len, "Travel: %u.%u%%", s_dbg_norm / 10, s_dbg_norm % 10);
 }
 
-void hhkb_get_cal_status_str(char *buf, size_t max_len) {
+void eck_get_cal_status_str(char *buf, size_t max_len) {
     if (s_calibration_mode) {
         uint8_t count = (uint8_t)MASK_COUNT(s_calibrated_mask);
         fmt_snprintf(buf, max_len, "In progress: %u/" STR(NUM_KEYS) " keys", count);
@@ -694,7 +694,7 @@ void hhkb_get_cal_status_str(char *buf, size_t max_len) {
 
 /* Keeps the caller's interrupt state: the Hybrid's deep-sleep key check scans with
  * interrupts off, and taskEXIT_CRITICAL would turn them back on. */
-rt_cfg_t hhkb_get_scan_cfg(void) {
+rt_cfg_t eck_get_scan_cfg(void) {
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
     rt_cfg_t cfg = s_rt_cfg;
@@ -703,10 +703,10 @@ rt_cfg_t hhkb_get_scan_cfg(void) {
     return cfg;
 }
 
-void hhkb_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val) {
+void eck_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val) {
     s_cal_baseline_accum[col][row] += val;
 }
-void hhkb_cal_record_peak(uint8_t col, uint8_t row, uint16_t val) {
+void eck_cal_record_peak(uint8_t col, uint8_t row, uint16_t val) {
     if (val > s_capture_peak[col][row]) s_capture_peak[col][row] = val;
 
     uint16_t press_thresh = s_capture_base[col][row] + CAL_MIN_SWING;
@@ -739,7 +739,7 @@ void hhkb_cal_record_peak(uint8_t col, uint8_t row, uint16_t val) {
             newly_calibrated = true;
         }
 #endif
-        if (newly_calibrated && hhkb_get_debug_flag(DEBUG_FLAG_CAL)) {
+        if (newly_calibrated && eck_get_debug_flag(DEBUG_FLAG_CAL)) {
             uint8_t count = (uint8_t)MASK_COUNT(s_calibrated_mask);
             uint8_t pct = (uint8_t)((count * 100U) / NUM_KEYS);
             char bar[21];
@@ -758,13 +758,13 @@ void hhkb_cal_record_peak(uint8_t col, uint8_t row, uint16_t val) {
 
         uint16_t old_peak = s_cal_press_start_peak[col][row];
         uint16_t new_peak = s_capture_peak[col][row];
-        if (old_peak > press_thresh && new_peak > old_peak + 20 && hhkb_get_debug_flag(DEBUG_FLAG_CAL)) {
+        if (old_peak > press_thresh && new_peak > old_peak + 20 && eck_get_debug_flag(DEBUG_FLAG_CAL)) {
             debug_console_printf("[CAL] Key C%u R%u peak updated: %u -> %u\r\n", col, row, old_peak, new_peak);
         }
     }
 }
-bool hhkb_cal_is_capturing_baseline(void) { return s_calibration_mode && s_capture_baseline; }
-void hhkb_cal_decrement_samples(void) {
+bool eck_cal_is_capturing_baseline(void) { return s_calibration_mode && s_capture_baseline; }
+void eck_cal_decrement_samples(void) {
     if (--s_cal_baseline_samples == 0) {
         for (uint8_t c = 0; c < MATRIX_COLS; c++) {
             for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
@@ -774,7 +774,7 @@ void hhkb_cal_decrement_samples(void) {
             }
         }
         s_capture_baseline = false;
-        if (hhkb_get_debug_flag(DEBUG_FLAG_CAL)) {
+        if (eck_get_debug_flag(DEBUG_FLAG_CAL)) {
             debug_console_printf("[CAL] Baseline captured! Press every key firmly to record peak travel.\r\n");
         }
     }

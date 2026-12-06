@@ -12,7 +12,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from via_hid import open_keyboard, send  # noqa: E402
 
-BLE_CONN_ID = 36  # stm32/via/hhkb_via_controls.c
+BLE_CONN_ID = 36  # stm32/via/eck_via_controls.c
 
 
 def conn(h):

@@ -114,14 +114,14 @@ static int qs_set(uint16_t id, const uint8_t *in) {
     case 6: vial_data.osk_timeout = v16; break;
     case 7: // ECK keeps 50-500 ms in 10 ms steps
         if (v16 < 50 || v16 > 500) return -1;
-        hhkb_set_hold_tap_setting(0, (uint8_t)(v16 / 10U));
+        eck_set_hold_tap_setting(0, (uint8_t)(v16 / 10U));
         return 0;
     case 21: memcpy(&vial_data.magic, in, 4); break;
-    case 23: hhkb_set_hold_tap_setting(1, in[0] & 1U); return 0;
+    case 23: eck_set_hold_tap_setting(1, in[0] & 1U); return 0;
     case 24: vial_data.tapping = (uint8_t)((vial_data.tapping & ~VIAL_TAPPING_RETRO) | (in[0] & 1U)); break;
     case 25:
         if (v16 > 500) return -1;
-        hhkb_set_hold_tap_setting(3, (uint8_t)(v16 / 10U));
+        eck_set_hold_tap_setting(3, (uint8_t)(v16 / 10U));
         return 0;
     default: return -1;
     }
@@ -135,9 +135,9 @@ static void qs_reset(void) {
     vial_data.osk_timeout = 1500;
     vial_data.grave_esc_override = 0;
     vial_data.tapping = 0;
-    hhkb_set_hold_tap_setting(0, 22);
-    hhkb_set_hold_tap_setting(1, 1);
-    hhkb_set_hold_tap_setting(3, 15);
+    eck_set_hold_tap_setting(0, 22);
+    eck_set_hold_tap_setting(1, 1);
+    eck_set_hold_tap_setting(3, 15);
     save();
 }
 

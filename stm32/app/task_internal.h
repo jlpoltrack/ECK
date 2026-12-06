@@ -33,7 +33,7 @@
 #define QUEUE_DEF_SIZE 16
 #endif
 
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 // Stack use readout (VIA diag kind 5): each stack's size and peak use, in bytes
 enum { STACK_DIAG_MATRIX, STACK_DIAG_KEYBOARD, STACK_DIAG_USBD, STACK_DIAG_BLE, STACK_DIAG_IDLE, STACK_DIAG_MSP, STACK_DIAG_COUNT };
 void stack_diag_register(uint8_t id, const void *stack, uint32_t words);

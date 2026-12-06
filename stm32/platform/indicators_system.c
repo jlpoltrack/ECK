@@ -20,8 +20,8 @@
 /* One owner for the board LEDs (board.h): off, heartbeat, Caps Lock, Fn, system 2, Bluetooth status. */
 // VIA protocol 12 assigns custom keycodes from 0x7E00 in JSON order.
 enum {
-    HHKB_SYSTEM_1 = 0x7E00,
-    HHKB_SYSTEM_2 = 0x7E01,
+    ECK_SYSTEM_1 = 0x7E00,
+    ECK_SYSTEM_2 = 0x7E01,
 };
 
 static bool caps_lock;
@@ -33,9 +33,9 @@ static uint8_t s_host_leds;
 #endif
 
 static void update_system_layer(void) {
-    uint16_t state = layers_get_state() & (uint16_t)~(1U << 2);
-    if (hhkb_get_system()) state |= 1U << 2;
-    layers_set_state(state | 1U);
+    uint16_t state = layers_get_persistent_state() & (uint16_t)~(1U << 2); // never latch a held layer
+    if (eck_get_system()) state |= 1U << 2;
+    layers_set_state(state | layers_get_default());
 }
 
 void indicators_init(void) { board_leds_init(); }
@@ -105,13 +105,13 @@ void keyboard_platform_tick(TickType_t now) {
         } else
 #endif
         {
-            switch (hhkb_get_led_mode(i)) {
+            switch (eck_get_led_mode(i)) {
             case 1: on = heartbeat; break;
             case 2: on = caps_lock; break;
             case 3: on = (layers_get_state() & ((1U << 1) | (1U << 3))) != 0; break;
-            case 4: on = hhkb_get_system() != 0; break;
+            case 4: on = eck_get_system() != 0; break;
 #ifdef HHKB_HYBRID
-            case HHKB_LED_MODE_BLE: on = hybrid_ble_status_led(now); break;
+            case ECK_LED_MODE_BLE: on = hybrid_ble_status_led(now); break;
 #endif
             default: break;
             }
@@ -133,9 +133,9 @@ void keyboard_platform_tick(TickType_t now) {
 }
 
 bool indicators_process_key(uint32_t key, bool pressed) {
-    if (key != HHKB_SYSTEM_1 && key != HHKB_SYSTEM_2) return false;
+    if (key != ECK_SYSTEM_1 && key != ECK_SYSTEM_2) return false;
     if (pressed) {
-        hhkb_set_system(key == HHKB_SYSTEM_2);
+        eck_set_system(key == ECK_SYSTEM_2);
         update_system_layer();
     }
     return true;

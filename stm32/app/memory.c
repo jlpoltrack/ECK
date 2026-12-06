@@ -11,7 +11,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *task_name) {
     platform_system_reset();
 }
 
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 #include "task_internal.h"
 
 #define STACK_FILL 0xA5A5A5A5U /* FreeRTOS fills task stacks with 0xA5 bytes */

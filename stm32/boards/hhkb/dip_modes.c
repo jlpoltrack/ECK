@@ -109,7 +109,7 @@ static bool held(unsigned pos) { return (s_held >> (pos & 63)) & 1U; }
 bool hhkb_fn_held(void) { return held(POS_FN) || (!dip_on(DIP_SW2) && held(POS_FN_LEFT)); }
 /* The chord key: Ctrl (the left Fn with SW2), or the left Alt (the left ◇ with SW5). */
 static unsigned chord_mod_pos(void) {
-    if (hhkb_get_chord_key()) return dip_on(DIP_SW5) ? POS_LGUI : POS_LALT;
+    if (eck_get_chord_key()) return dip_on(DIP_SW5) ? POS_LGUI : POS_LALT;
     return dip_on(DIP_SW2) ? POS_FN_LEFT : POS_CTRL;
 }
 #else
@@ -124,7 +124,7 @@ static bool held(unsigned pos) { return (s_held >> pos) & 1U; }
 bool hhkb_fn_held(void) { return held(POS_FN) || (dip_on(DIP_SW4) && held(POS_LGUI)); }
 /* The chord key: Ctrl, or the left Alt (the left ◇ with SW5, unless SW4 makes that ◇ Fn). */
 static unsigned chord_mod_pos(void) {
-    if (hhkb_get_chord_key()) return dip_on(DIP_SW5) && !dip_on(DIP_SW4) ? POS_LGUI : POS_LALT;
+    if (eck_get_chord_key()) return dip_on(DIP_SW5) && !dip_on(DIP_SW4) ? POS_LGUI : POS_LALT;
     return POS_CTRL;
 }
 #endif
@@ -161,7 +161,7 @@ bool dip_modes_matrix_change(uint8_t row, uint8_t col, bool pressed) {
         return true;
     }
     s_held |= bit;
-    if (hhkb_get_chord_key() && (unsigned)pos == chord_mod_pos() && hhkb_fn_held()) {
+    if (eck_get_chord_key() && (unsigned)pos == chord_mod_pos() && hhkb_fn_held()) {
         s_withheld = true;
         s_withheld_sent = false;
         s_withheld_row = row;

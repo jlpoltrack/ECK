@@ -29,19 +29,25 @@ If it still fails, check `chrome://device-log` for `HID` or `hidraw` entries.
 
 A keyboard with no saved settings uses PFU's factory thresholds with custom calibration and Rapid Trigger off.
 
-- **Tapping term:** 50–500 ms (default 220). **Quick tap:** 0–500 ms (default 150; 0 disables).
+- **Tapping term:** 50–500 ms (default 220). **Quick tap:** 0–500 ms (default 150; 0 disables). **Permissive hold** (default on): a tap-hold key holds when another key goes down.
 - **Actuation, hysteresis, Rapid Trigger press/release sensitivity:** 0.1–4.0 mm. **RT top dead zone:** 0.0–0.6 mm. Defaults: actuation 3.0 mm, hysteresis 0.4 mm. Millimetres map the calibrated signal range onto a nominal 4 mm travel; they are a scale, not a measurement (the sensor response is non-linear).
 - **Chord key** (HHKB): **Ctrl** (default, as PFU) or **Alt**, the key held with Fn for every chord (Mac/Win, VIA mode, Bluetooth), by position: the left Alt, or the left ◇ when SW5 swaps them (on the ANSI board not with SW4, which makes that ◇ Fn). With Alt, hold Fn first: Alt then waits for the next key, so a chord sends no Alt (Windows opens the menu bar on a lone Alt) and any other key gets Alt first. While Fn is held, that key does nothing alone (a Fn-layer mapping there is lost) and Ctrl is an ordinary key.
 - **LEDs PA8 and PA9:** Off, Debug heartbeat, Caps Lock, Fn layer, System 2, or Bluetooth status (Hybrid). Defaults: Caps Lock and Fn layer (Classic); Bluetooth status and Off (Hybrid).
 - **R3S indicators:** colour (red, green, yellow, blue, magenta, cyan, white) and brightness (5-25 %) for all four, default red at 20 %; the Simple Mode LED takes the LED modes above.
 
-Scan rates are fixed, not settings: 1000 Hz over USB (JIS 500 Hz: its scan takes over 1 ms), 250 Hz over Bluetooth, 50 Hz while the computer sleeps.
+Scan rates are fixed, not settings: 1000 Hz over USB (JIS and R3S 500 Hz: their scans take over 1 ms), 250 Hz over Bluetooth, 50 Hz while the computer sleeps.
 
 **Firmware** shows the version and, on the Hybrid, the Bluetooth connection timing the host granted (interval, latency, timeout; ECK asks for 7.5-15 ms, a Mac picks 15 ms).
 
 **Reset:** turn on **Allow settings reset**, then click **Reset all settings**: every setting above returns to its default (chord key Ctrl), and custom calibration and System 2 are cleared; the keymap, macros, Vial entries, Bluetooth pairings and USB/Bluetooth choice stay. The keyboard restarts. The toggle is off again after any restart. It does nothing if the settings area holds data that isn't ECK's.
 
 **Systems:** assign **System 1** (`0x7E00`) or **System 2** (`0x7E01`) to switch between layers 0/1 and 2/3. Put each selector where the other system can reach it.
+
+**TO and DF** (Layers tab; `0x5200` + layer, `0x5240` + layer) act on press, as in QMK. **TO(n)** turns on layer n and turns off every other persistent layer except the base: the default layer, and layer 2 in System 2. Layers a key holds (`MO`, Layer-Tap, one-shot layer) stay on until it is released ([shared holds](#shared-holds)), where QMK's TO turns them off. **DF(n)** makes layer n the default layer, in place of layer 0 (or the last DF layer): always on, under every other layer, so `TG` or Layer Down on it does nothing. A layer held during DF stays momentary. DF lasts until restart, as QMK's DF; System 1 and 2 then switch layer 2 over the DF layer. Point DF only at a full layer: layer 0 is then off, so a transparent key on the DF layer does nothing (DF(1) on the stock Fn layer leaves no letters, and no way back but a restart unless that layer has a DF(0) key). A key for a layer the keymap lacks does nothing.
+
+## Shared holds
+
+A key, modifier or momentary layer stays down until the last key holding it is released. Two keys on `MO(1)`, or Left Shift held while a Mod-Tap Shift or a one-shot Shift ends, keep the layer or Shift, and a keycode on two keys stays down until both are up. Layers have two parts: momentary holds (`MO`, Layer-Tap held, one-shot layer) and persistent layers (`TG`, `TO`, `DF`, Layer Lock, Layer Up/Down, the System keys). A layer is on while it has either, so releasing an `MO` never undoes a `TG`, and toggling off a held layer leaves it on until its key is released. Layer Up turns on the layer above the active one; Layer Down turns the active layer off, unless a key still holds it or it is the default layer. A macro's Down holds its key until a macro's Up of that key (in the same or another macro); the Up releases nothing a macro didn't press, and repeated Downs hold the key once. A macro started while another is still playing releases the keys the first one's Downs hold, since its Ups won't run. Each count stops at 255.
 
 ## Calibration
 
@@ -50,7 +56,7 @@ Scan rates are fixed, not settings: 1000 Hz over USB (JIS 500 Hz: its scan takes
 3. Fully press every key you want calibrated. To see which are done, open VIA's **Key Tester** with **Test Matrix** on; calibration keeps running across tabs.
 4. Click **Finish and save** (only keys with a valid range are updated).
 
-From **Start calibration** until **Finish and save** the keyboard types nothing: presses show only in the Key Tester. Calibration is cancelled, keeping the previous one, if USB disconnects, after 10 minutes, or at a restart. Outside calibration a key's range never changes, so recalibrate after changing domes, rings or travel.
+From **Start calibration** until **Finish and save** the keyboard types nothing: presses show only in the Key Tester. Calibration needs USB (not Bluetooth): it is cancelled, keeping the previous one, if USB disconnects, after 10 minutes, or at a restart. Outside calibration a key's range never changes, so recalibrate after changing domes, rings or travel.
 
 The status counter doesn't update by itself: click **Refresh status**. For live progress, turn on **Calibration Monitor (HID Console)** in the same section and watch the [HID Console](debug.md).
 

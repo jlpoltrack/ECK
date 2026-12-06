@@ -1,12 +1,12 @@
 # nrf52: Bluetooth app for the HHKB Hybrid
 
-Runs on the Hybrid's nRF52832 (module MD1): takes key reports from ECK on the STM32 over SPI and sends them as a BLE HID keyboard, and relays VIA requests between the host and the STM32 ([VIA over Bluetooth](../docs/hybrid-port.md#bluetooth)). It replaces PFU's nRF52 app and SoftDevice (S132 v6.0.0 → Nordic's v7.2.0, same `0x26000` app start); PFU's MBR and bootloader stay on the chip.
+Runs on the Hybrid's nRF52832 (module MD1): takes key reports from ECK on the STM32 over SPI and sends them as a BLE HID keyboard, relays VIA requests between the host and the STM32 ([VIA over Bluetooth](../docs/hybrid-port.md#bluetooth)), and takes firmware updates over Bluetooth through its update service ([Hybrid updates](../docs/hybrid-update.md#2-updating-eck)). It replaces PFU's nRF52 app and SoftDevice (S132 v6.0.0 → Nordic's v7.2.0, same `0x26000` app start); PFU's MBR and bootloader stay on the chip.
 
 Elsewhere: Bluetooth behaviour in [hybrid-port.md](../docs/hybrid-port.md#bluetooth); wiring, flash map and SWD in [hybrid-hardware.md](../docs/hybrid-hardware.md); PFU's staging format in [hybrid-stock-behaviour.md](../docs/hybrid-stock-behaviour.md).
 
 ## Build
 
-Needs `arm-none-eabi-gcc` and the nRF5 SDK 17.1.1 (default `../nRF5_SDK_17.1.1`; `../build.sh` also finds it through `$NRF5_SDK_ROOT` or `../../SDKs/`). From this directory:
+Needs `arm-none-eabi-gcc` and the nRF5 SDK 17.1.1 (default `../../nRF5_SDK_17.1.1`, next to the repo; `../build.sh` also finds it through `$NRF5_SDK_ROOT` or `../../SDKs/`). From this directory:
 
 ```
 make                           # or: make SDK_ROOT=/path/to/nRF5_SDK_17.1.1
@@ -17,7 +17,7 @@ Output: `_build/nrf52832_xxaa.bin` and `.hex`, linked at `0x26000`. It must fit 
 
 ## Install
 
-Over USB through ECK: `uv run --with hidapi python3 tools/hybrid_update.py nrf <.hfb>` from the root ([Hybrid updates](../docs/hybrid-update.md)). ECK relays the image as `BLE_LINK_UPDATE` frames; `nrf_update.c` stops the SoftDevice, stages it at `0x37000` with PFU's record at `0x36000`, and PFU's bootloader installs it at the next reset (~4 s). Bonds survive. Since PFU's bootloader and record format are kept, PFU's `.hfb` goes back the same way.
+Over USB through ECK: `uv run --with hidapi python3 tools/hybrid_update.py nrf <.hfb>` from the root ([Hybrid updates](../docs/hybrid-update.md)). ECK relays the image as `BLE_LINK_UPDATE` frames; `nrf_update.c` (USB path) stops the SoftDevice, stages it at `0x37000` with PFU's record at `0x36000`, and PFU's bootloader installs it at the next reset (~4 s). Bonds survive. Since PFU's bootloader and record format are kept, PFU's `.hfb` goes back the same way.
 
 Fallback over SWD (vias below the module, photo below), from this directory:
 

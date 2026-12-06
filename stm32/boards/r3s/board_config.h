@@ -56,7 +56,7 @@
 #define EEPROM_SETTINGS_SIZE         408          /* its size, fixed: later fields keep their offsets */
 #define EEPROM_VIAL_ADDR             0x08080300UL /* Vial entries record (via/vial.c) */
 #define EEPROM_VIAL_END              0x08080500UL /* up to Topre's data */
-#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080C00UL /* two VIA keymap + macro slots (hhkb_keymap_storage.c) */
+#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080C00UL /* two VIA keymap + macro slots (eck_keymap_storage.c) */
 #define EEPROM_KEYMAP_SLOTS_SIZE     0xBC0U       /* up to Topre's tag block */
 #define EEPROM_TOPRE_TAG_ADDR        0x080817E0UL /* Topre's Bank 2 tag (tools/r3s/r3s_backup.py) */
 

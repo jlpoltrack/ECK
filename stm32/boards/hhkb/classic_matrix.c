@@ -16,7 +16,7 @@
 #endif
 /* Last reading per key: lets calibration and debug output run after each masked half. */
 static uint16_t s_raw[MATRIX_COLS][MATRIX_ROWS];
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 static volatile uint16_t s_masked_max_us; /* longest scan half with interrupts held off */
 #endif
 
@@ -37,9 +37,9 @@ static inline void delay_us_nop(uint32_t us) {
     }
 }
 
-/* TIM2 runs from matrix_task's start on; hhkb_matrix_scan_raw checks it once per scan. */
+/* TIM2 runs from matrix_task's start on; eck_matrix_scan_raw checks it once per scan. */
 static inline void scan_wait_since(uint16_t start, uint16_t us) {
-    uint16_t ticks = us * HHKB_SCAN_TIMER_TICKS_PER_US;
+    uint16_t ticks = us * ECK_SCAN_TIMER_TICKS_PER_US;
     while ((uint16_t)(TIM2->CNT - start) < ticks) {}
 }
 #define scan_delay_us(us) scan_wait_since((uint16_t)TIM2->CNT, (us))
@@ -66,7 +66,7 @@ static void has_key_init(void) {
 }
 #endif
 
-void hhkb_matrix_hardware_init(void) {
+void eck_matrix_hardware_init(void) {
 #ifdef HHKB_JIS
     has_key_init();
 #endif
@@ -134,7 +134,7 @@ void hhkb_matrix_hardware_init(void) {
     while (!(ADC1->ISR & ADC_ISR_ADRDY) && --rdy_timeout);
 
     // Initialize calibration, thresholds and rapid-trigger state before scanning.
-    hhkb_calibration_load();
+    eck_calibration_load();
 }
 
 /* Calibration (rest totals, peaks) and debug streaming for cols [first, end), run once the
@@ -146,18 +146,18 @@ static void report_half(uint8_t first, uint8_t end, const matrix_row_t *matrix, 
     for (uint8_t col = first; col < end; col++) {
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
             uint16_t val = s_raw[col][row];
-            if (rest) hhkb_cal_accumulate_baseline(col, row, val);
-            if (peaks) hhkb_cal_record_peak(col, row, val);
-            if (debug) hhkb_debug_feed_sample(col, row, val, rt_normalize(&s_rt_keys[col][row], val),
+            if (rest) eck_cal_accumulate_baseline(col, row, val);
+            if (peaks) eck_cal_record_peak(col, row, val);
+            if (debug) eck_debug_feed_sample(col, row, val, rt_normalize(&s_rt_keys[col][row], val),
                                               (matrix[row] & (1U << col)) != 0);
         }
     }
 }
 
 __attribute__((section(".RamFunc"), optimize("O2")))
-bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
+bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
     if (!(RCC->APB1ENR & RCC_APB1ENR_TIM2EN)) return false; // the settle waits need TIM2
-    hhkb_record_matrix_scan();
+    eck_record_matrix_scan();
 #ifdef HHKB_HYBRID
     // On batteries the ADC is off between scans (~1 mA); calibration survives ADEN/ADVREGEN = 0.
     bool adc_cycle = hybrid_on_battery();
@@ -190,19 +190,19 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
     GPIOB->BRR  = (1U << 15);
     scan_delay_us(HHKB_OPAMP_SETTLE_US); // else the first key (c0r0) reads noisy (Hybrid, measured)
 
-    bool capture = hhkb_cal_is_capturing_baseline();
-    bool is_calibrating = hhkb_is_calibrating();
-    rt_cfg_t scan_cfg = hhkb_get_scan_cfg();
-    bool debug_topre = hhkb_get_debug_flag(DEBUG_FLAG_TOPRE);
+    bool capture = eck_cal_is_capturing_baseline();
+    bool is_calibrating = eck_is_calibrating();
+    rt_cfg_t scan_cfg = eck_get_scan_cfg();
+    bool debug_topre = eck_get_debug_flag(DEBUG_FLAG_TOPRE);
     bool record_peaks = is_calibrating && !capture;
-    bool factory = !scan_cfg.rt_enabled && !hhkb_calibration_enabled(); /* factory thresholds */
+    bool factory = !scan_cfg.rt_enabled && !eck_calibration_enabled(); /* factory thresholds */
 
     // Each reading depends on the timing since the previous key: an interrupt inside a scan
     // skews readings by up to ~200 counts (measured), so each mux half runs with interrupts off.
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
     if (primask) record_peaks = debug_topre = false; // entered masked (deep-sleep key check): no printing
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
     uint16_t masked_start = (uint16_t)TIM2->CNT;
 #endif
 
@@ -210,14 +210,14 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
         rt_key_t *col_keys = s_rt_keys[col];
 
         if (col == 8) {
-#ifdef HHKB_ADC_DIAGNOSTICS
-            uint16_t half_us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+#ifdef ECK_ADC_DIAGNOSTICS
+            uint16_t half_us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / ECK_SCAN_TIMER_TICKS_PER_US;
             if (half_us > s_masked_max_us) s_masked_max_us = half_us;
 #endif
             __set_PRIMASK(primask);
             report_half(0, 8, current_matrix, capture, record_peaks, debug_topre);
             __disable_irq();
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
             masked_start = (uint16_t)TIM2->CNT;
 #endif
             GPIOC->BRR  = (1U << 6);
@@ -280,15 +280,15 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
         }
     }
 
-#ifdef HHKB_ADC_DIAGNOSTICS
-    uint16_t masked_us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+#ifdef ECK_ADC_DIAGNOSTICS
+    uint16_t masked_us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / ECK_SCAN_TIMER_TICKS_PER_US;
     if (masked_us > s_masked_max_us) s_masked_max_us = masked_us;
 #endif
     __set_PRIMASK(primask);
     report_half(8, MATRIX_COLS, current_matrix, capture, record_peaks, debug_topre);
 
     if (capture) {
-        hhkb_cal_decrement_samples();
+        eck_cal_decrement_samples();
     }
 
     // Disable OpAmp
@@ -303,22 +303,22 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
     return changed;
 }
 
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 /* Up to 13 keys from `first` (index = col * MATRIX_ROWS + row), one u16 each: kind 0 depth
  * (permille of the calibrated range), 1 raw ADC, 2 rest level, 3 range. For tools/bench/key_depth.py.
  * Kind 4: longest interrupts-off scan half and longest whole scan (us, since the last kind-4 read), then
- * missed scan slots since start (low 16 bits); the last two need HHKB_SCAN_DIAGNOSTICS, else 0. */
-void hhkb_adc_diag_read(uint8_t kind, uint8_t first, uint8_t *out) {
+ * missed scan slots since start (low 16 bits); the last two need ECK_SCAN_DIAGNOSTICS, else 0. */
+void eck_adc_diag_read(uint8_t kind, uint8_t first, uint8_t *out) {
     if (kind == 4) {
         out[0] = (uint8_t)s_masked_max_us;
         out[1] = (uint8_t)(s_masked_max_us >> 8);
         s_masked_max_us = 0;
-#ifdef HHKB_SCAN_DIAGNOSTICS
-        uint16_t full = hhkb_take_full_scan_peak_us();
+#ifdef ECK_SCAN_DIAGNOSTICS
+        uint16_t full = eck_take_full_scan_peak_us();
         out[2] = (uint8_t)full;
         out[3] = (uint8_t)(full >> 8);
         uint32_t missed;
-        hhkb_get_scan_diagnostics(NULL, NULL, NULL, &missed, NULL);
+        eck_get_scan_diagnostics(NULL, NULL, NULL, &missed, NULL);
         out[4] = (uint8_t)missed;
         out[5] = (uint8_t)(missed >> 8);
 #endif

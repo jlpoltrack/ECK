@@ -1,1 +1,1 @@
-void hhkb_settings_task(void);
+void eck_settings_task(void);

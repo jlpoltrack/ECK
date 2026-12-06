@@ -37,7 +37,7 @@ void via_process_packet(uint8_t const *request, uint8_t *response);
 void via_keymap_load(void) {}
 void via_keymap_save(void) {}
 void via_keymap_poll(void) {}
-bool hhkb_via_command(uint8_t const *request, uint8_t *response) { (void)request; (void)response; return false; }
+bool eck_via_command(uint8_t const *request, uint8_t *response) { (void)request; (void)response; return false; }
 void via_macro_send(uint8_t id);
 bool via_macro_has_active(void);
 TickType_t via_macro_check_timeouts(TickType_t now);
@@ -65,6 +65,83 @@ static void assert_macro_types(char c, uint8_t kc, bool shift) {
     }
 }
 
+// Store bytes as the macro buffer (from offset 0), start macro id and run it to the end
+static void set_macros(const uint8_t *bytes, uint8_t n) {
+    uint8_t req[32] = {0x0F, 0, 0, n};
+    uint8_t resp[32] = {0};
+    memcpy(&req[4], bytes, n);
+    via_process_packet(req, resp);
+}
+static void run_macro(uint8_t id) {
+    s_sent_count = 0;
+    via_macro_send(id);
+    TickType_t now = g_mock_ticks;
+    while (via_macro_has_active()) {
+        TickType_t wait = via_macro_check_timeouts(now);
+        if (wait == portMAX_DELAY) break;
+        now += wait;
+    }
+}
+
+// Macro Down/Up: one hold per key, and an Up releases only what a macro Down holds
+static void test_macro_holds(void) {
+    // Down Alt twice, Up Alt twice: one press, one release
+    const uint8_t stacked[] = {1, 2, 0xE2, 1, 2, 0xE2, 1, 3, 0xE2, 1, 3, 0xE2, 0};
+    set_macros(stacked, sizeof stacked);
+    run_macro(0);
+    assert(s_sent_count == 2 && s_sent_key[0] == 0xE2 && s_sent_pressed[0]);
+    assert(s_sent_key[1] == 0xE2 && !s_sent_pressed[1]);
+
+    // Up of a key no macro holds (say, a held Shift key): nothing sent
+    const uint8_t up_only[] = {1, 3, 0xE1, 0};
+    set_macros(up_only, sizeof up_only);
+    run_macro(0);
+    assert(s_sent_count == 0);
+
+    // Down in one macro, Up in another
+    const uint8_t split[] = {1, 2, 0xE3, 0, 1, 3, 0xE3, 0};
+    set_macros(split, sizeof split);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && s_sent_pressed[0]);
+    run_macro(1);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && !s_sent_pressed[0]);
+
+    // A macro started mid-way through "A" releases Shift (sent) but not A (not pressed yet)
+    const uint8_t two[] = {'A', 0, 'b', 0};
+    set_macros(two, sizeof two);
+    s_sent_count = 0;
+    via_macro_send(0); // sends Shift down, then waits
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE1 && s_sent_pressed[0]);
+    via_macro_send(1);
+    assert(s_sent_count == 3);
+    assert(s_sent_key[1] == 0xE1 && !s_sent_pressed[1]);
+    assert(s_sent_key[2] == 0x05 && s_sent_pressed[2]); // b
+    run_macro(1);
+
+    // Macro 1 = Down(LCtrl) Tap(C) Up(LCtrl), cut short by macro 2 after the C press: C and LCtrl
+    // are released, and macro 1 then runs whole. A Down left by a finished macro (0) stays held.
+    const uint8_t cut[] = {1, 2, 0xE3, 0, 1, 2, 0xE0, 1, 1, 0x06, 1, 3, 0xE0, 0, 'b', 0};
+    set_macros(cut, sizeof cut);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && s_sent_pressed[0]);
+    s_sent_count = 0;
+    via_macro_send(1); // LCtrl down, C down, then waits
+    assert(s_sent_count == 2 && s_sent_key[0] == 0xE0 && s_sent_key[1] == 0x06);
+    via_macro_send(2);
+    assert(s_sent_count == 5);
+    assert(s_sent_key[2] == 0x06 && !s_sent_pressed[2]);
+    assert(s_sent_key[3] == 0xE0 && !s_sent_pressed[3]);
+    assert(s_sent_key[4] == 0x05 && s_sent_pressed[4]); // b
+    run_macro(2);
+    run_macro(1);
+    assert(s_sent_count == 4 && s_sent_key[0] == 0xE0 && s_sent_pressed[0]);
+    assert(s_sent_key[3] == 0xE0 && !s_sent_pressed[3]);
+    const uint8_t up_gui[] = {1, 3, 0xE3, 0};
+    set_macros(up_gui, sizeof up_gui);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && !s_sent_pressed[0]);
+}
+
 int main(void) {
     // EEPROM keeps keys as 16-bit VIA codes: every internal code VIA can set, and every kind
     // in the default keymap, must come back unchanged
@@ -73,7 +150,8 @@ int main(void) {
         assert(from_via_keycode(to_via_keycode(k)) == k);
     }
     const uint32_t defaults[] = {K_TRNS, K_NULL, K_A, K_LSFT, K_RGUI, K_POWER, K_VOLU, K_VOLD, K_MUTE, K_PSCR,
-                                 MO(1), MO(2), MO(3), M(0), M(15), K_BOOTLOADER, K_LYRUP, K_LYRDWN};
+                                 MO(1), MO(2), MO(3), M(0), M(15), K_BOOTLOADER, K_LYRUP, K_LYRDWN,
+                                 TO(0), TO(3), DF(0), DF(2)};
     for (size_t i = 0; i < sizeof defaults / sizeof defaults[0]; i++)
         assert(from_via_keycode(to_via_keycode(defaults[i])) == defaults[i]);
 
@@ -134,6 +212,14 @@ int main(void) {
     assert(from_via_keycode(0x7E01) == 0x7E01 && to_via_keycode(0x7E01) == 0x7E01);
     assert(from_via_keycode(0x7700) == M(0) && to_via_keycode(M(0)) == 0x7700);
 
+    // TO(layer) 0x5200 and DF(layer) 0x5240: own kinds, all 32 layers both ways, no wrap onto 0-15
+    for (uint16_t l = 0; l < 32; l++) {
+        assert(from_via_keycode(0x5200 | l) == TO(l) && to_via_keycode(TO(l)) == (0x5200 | l));
+        assert(from_via_keycode(0x5240 | l) == DF(l) && to_via_keycode(DF(l)) == (0x5240 | l));
+    }
+    assert(from_via_keycode(0x5220) == MO(0) && from_via_keycode(0x5260) == TG(0)); // neighbours unchanged
+    assert(KIND_TO != KIND_DF && (TO(1) & 0xFF000000) == KIND_TO && (DF(1) & 0xFF000000) == KIND_DF);
+
     // 4. Bootloader
     assert(from_via_keycode(0x7C00) == K_BOOTLOADER);
     assert(from_via_keycode(0x5C00) == K_BOOTLOADER);
@@ -190,6 +276,7 @@ int main(void) {
     assert(typed + 1 == 0x7E - 0x20 + 1); // all of printable ASCII
     assert_macro_types('\n', 0x28, false);
     assert_macro_types('\t', 0x2B, false);
+    test_macro_holds();
 
     puts("via keycode translation tests passed");
     return 0;

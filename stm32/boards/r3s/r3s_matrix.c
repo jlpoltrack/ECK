@@ -37,7 +37,7 @@ static uint8_t s_boot_scans;
 static bool s_recovery; /* the recovery key was held at start-up */
 
 bool board_recovery_requested(void) { return s_recovery; }
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 static volatile uint16_t s_masked_max_us; /* longest column read with interrupts off */
 #endif
 
@@ -45,9 +45,9 @@ static inline void delay_us_nop(uint32_t us) {
     for (volatile uint32_t i = 0; i < us * 6; i++) __NOP();
 }
 
-/* TIM2 runs from matrix_task's start on; hhkb_matrix_scan_raw checks it once per scan. */
+/* TIM2 runs from matrix_task's start on; eck_matrix_scan_raw checks it once per scan. */
 static inline void scan_wait_since(uint16_t start, uint16_t us) {
-    uint16_t ticks = us * HHKB_SCAN_TIMER_TICKS_PER_US;
+    uint16_t ticks = us * ECK_SCAN_TIMER_TICKS_PER_US;
     while ((uint16_t)(TIM2->CNT - start) < ticks) {}
 }
 #define scan_delay_us(us) scan_wait_since((uint16_t)TIM2->CNT, (us))
@@ -79,7 +79,7 @@ static void set_mode_output(GPIO_TypeDef *port, uint32_t mask) {
     }
 }
 
-void hhkb_matrix_hardware_init(void) {
+void eck_matrix_hardware_init(void) {
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN | RCC_IOPENR_GPIOCEN;
 
     static const uint8_t layout[][2] = LAYOUT; /* {row, col} */
@@ -112,7 +112,7 @@ void hhkb_matrix_hardware_init(void) {
     uint32_t rdy_timeout = 100000;
     while (!(ADC1->ISR & ADC_ISR_ADRDY) && --rdy_timeout);
 
-    hhkb_calibration_load();
+    eck_calibration_load();
 }
 
 /* Previous key's result, done inside the next key's settle wait (as the HHKB's scan). */
@@ -142,9 +142,9 @@ static void column_report(const matrix_row_t m[], uint8_t col, bool capture, boo
         if (!(s_col_rows[col] & (1U << row))) continue;
         uint16_t val = s_raw[col][row];
         if (boot) s_boot_sum[col][row] += val;
-        if (capture) hhkb_cal_accumulate_baseline(col, row, val);
-        if (peaks) hhkb_cal_record_peak(col, row, val);
-        if (debug) hhkb_debug_feed_sample(col, row, val, rt_normalize(&s_rt_keys[col][row], val),
+        if (capture) eck_cal_accumulate_baseline(col, row, val);
+        if (peaks) eck_cal_record_peak(col, row, val);
+        if (debug) eck_debug_feed_sample(col, row, val, rt_normalize(&s_rt_keys[col][row], val),
                                           (m[row] & (1U << col)) != 0);
     }
 }
@@ -153,15 +153,15 @@ static void column_report(const matrix_row_t m[], uint8_t col, bool capture, boo
  * address is set once per column (rewriting it per key, as stock does, changes no pin). Interrupts
  * are off per column; each read starts from a discharge, so the gap between columns doesn't matter. */
 __attribute__((section(".RamFunc"), optimize("O2")))
-bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
+bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
     if (!(RCC->APB1ENR & RCC_APB1ENR_TIM2EN)) return false; // the settle waits need TIM2
-    hhkb_record_matrix_scan();
+    eck_record_matrix_scan();
 
-    bool capture = hhkb_cal_is_capturing_baseline();
-    bool is_calibrating = hhkb_is_calibrating();
-    rt_cfg_t scan_cfg = hhkb_get_scan_cfg();
+    bool capture = eck_cal_is_capturing_baseline();
+    bool is_calibrating = eck_is_calibrating();
+    rt_cfg_t scan_cfg = eck_get_scan_cfg();
     uint32_t primask = __get_PRIMASK();
-    bool debug = hhkb_get_debug_flag(DEBUG_FLAG_TOPRE) && !primask;
+    bool debug = eck_get_debug_flag(DEBUG_FLAG_TOPRE) && !primask;
     bool record_peaks = is_calibrating && !capture && !primask;
     bool changed = false;
 
@@ -173,7 +173,7 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
         if (col == 0) GPIOB->BSRR = MUX2_EN | (MUX1_EN << 16);
         if (col == 8) GPIOB->BSRR = MUX1_EN | (MUX2_EN << 16);
         __disable_irq();
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
         uint16_t masked_start = (uint16_t)TIM2->CNT;
 #endif
         GPIOC->BSRR = PIN_DISCHARGE | PIN_CTRL;
@@ -202,8 +202,8 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
             prev_val = val;
         }
         if (prev_row >= 0) key_result(current_matrix, col, (uint8_t)prev_row, prev_val, &scan_cfg, &changed);
-#ifdef HHKB_ADC_DIAGNOSTICS
-        uint16_t us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+#ifdef ECK_ADC_DIAGNOSTICS
+        uint16_t us = (uint16_t)((uint16_t)TIM2->CNT - masked_start) / ECK_SCAN_TIMER_TICKS_PER_US;
         if (us > s_masked_max_us) s_masked_max_us = us;
 #endif
         __set_PRIMASK(primask);
@@ -212,7 +212,7 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
     /* Scan end as stock: rows, PC11, PC5, mux address and enables low. */
     GPIOC->BRR = ROW_PINS_ALL | PIN_CTRL | PIN_DISCHARGE;
     GPIOB->BRR = MUX_ADDR_MASK | MUX1_EN | MUX2_EN;
-    if (capture) hhkb_cal_decrement_samples();
+    if (capture) eck_cal_decrement_samples();
     if (s_boot_scans < BOOT_REST_SKIP + BOOT_REST_SCANS && ++s_boot_scans == BOOT_REST_SKIP + BOOT_REST_SCANS) {
         for (uint8_t c = 0; c < MATRIX_COLS; c++)
             for (uint8_t r = 0; r < MATRIX_ROWS; r++)
@@ -225,21 +225,21 @@ bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
     return changed;
 }
 
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
 /* As the HHKB's (classic_matrix.c): kind 0 depth, 1 raw, 2 rest, 3 range for up to 13 keys from
  * `first` (index = col * MATRIX_ROWS + row); kind 4: longest column read with interrupts off (us), then the
- * longest whole scan and missed slots (HHKB_SCAN_DIAGNOSTICS). */
-void hhkb_adc_diag_read(uint8_t kind, uint8_t first, uint8_t *out) {
+ * longest whole scan and missed slots (ECK_SCAN_DIAGNOSTICS). */
+void eck_adc_diag_read(uint8_t kind, uint8_t first, uint8_t *out) {
     if (kind == 4) {
         out[0] = (uint8_t)s_masked_max_us;
         out[1] = (uint8_t)(s_masked_max_us >> 8);
         s_masked_max_us = 0;
-#ifdef HHKB_SCAN_DIAGNOSTICS
-        uint16_t full = hhkb_take_full_scan_peak_us();
+#ifdef ECK_SCAN_DIAGNOSTICS
+        uint16_t full = eck_take_full_scan_peak_us();
         out[2] = (uint8_t)full;
         out[3] = (uint8_t)(full >> 8);
         uint32_t missed;
-        hhkb_get_scan_diagnostics(NULL, NULL, NULL, &missed, NULL);
+        eck_get_scan_diagnostics(NULL, NULL, NULL, &missed, NULL);
         out[4] = (uint8_t)missed;
         out[5] = (uint8_t)(missed >> 8);
 #endif

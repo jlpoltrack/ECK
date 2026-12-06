@@ -4,7 +4,7 @@ the STM32L0 flash controller (RM0376 ch. 3): erased flash reads 0, programming n
 half-page programming aborts on a flash fetch and faults on a flash data read, locks and keys.
 Checks the Bluetooth install (stm32/hybrid/bank1_stage.h), bad images, recovery and power loss.
 
-    uv run --with unicorn python3 tools/bench/boot_stub_emu.py [build/hybrid/hhkb_ec_hybrid.hfb]
+    uv run --with unicorn python3 tools/bench/boot_stub_emu.py [build/hybrid/eck_hybrid.hfb]
 """
 import os
 import random
@@ -229,7 +229,7 @@ def header_for(size, crc):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build/hybrid/hhkb_ec_hybrid.hfb")
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build/hybrid/eck_hybrid.hfb")
     stub = open(STUB, "rb").read()
     new_img, new_crc, new_sec = image_from(path)
     old = bytearray(new_sec)

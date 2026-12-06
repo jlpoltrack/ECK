@@ -260,8 +260,10 @@ const uint32_t keymap[3][NUM_KEYS] = {
 };
 const size_t keymap_layers = 3;
 
+#define VIAL_ENABLE // Layer Lock is a Vial feature
 #include "layers.h"
 #include "layers.c"
+#undef VIAL_ENABLE
 
 via_storage_t via_storage;
 
@@ -300,8 +302,11 @@ static void test_layers_stack_and_fallthrough(void) {
     assert(layers_lookup_key(0, 1) == K_NULL);
     dynamic_keymap[1][1] = K_TRNS;
 
-    // Toggle Layer 1 off
+    // TG only flips the persistent bit: the held layer stays until its key is released
     layers_toggle(1);
+    layers_toggle(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
     assert(layers_get_active() == 0);
     assert(layers_lookup_key(0, 0) == K_A); // Restores Layer 0
 
@@ -331,6 +336,186 @@ static void test_layers_beyond_keymap_ignored(void) {
     layers_set_state(1U << 12);
     assert(layers_get_state() == 1 && layers_lookup_key(0, 0) == K_A);
     printf("  ✔ test_layers_beyond_keymap_ignored passed\n");
+}
+
+// Every momentary holder of a layer counts; persistent bits are separate
+static void test_layers_shared_holds(void) {
+    layers_init();
+    // Two MO(1) keys: releasing one keeps layer 1
+    layers_on(1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // An MO release never ends a TG; a TG off never ends a hold
+    layers_toggle(1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_active() == 1 && layers_get_persistent_state() == 3);
+    layers_on(1);
+    layers_toggle(1);
+    assert(layers_get_active() == 1 && layers_get_persistent_state() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // layers_set_state (the system layer) keeps held layers held, without latching them
+    layers_on(1);
+    layers_set_state(layers_get_persistent_state() | (1U << 2));
+    assert(layers_get_state() == 7 && layers_get_persistent_state() == 5);
+    layers_off(1);
+    assert(layers_get_state() == 5);
+    layers_set_state(1);
+
+    // A release with no holder is ignored, never underflows
+    layers_off(2);
+    layers_on(2);
+    assert(layers_get_active() == 2);
+    layers_off(2);
+    assert(layers_get_state() == 1);
+
+    // Counts saturate: 300 holders end after 255 releases, and extra releases don't wrap
+    for (int i = 0; i < 300; i++) layers_on(1);
+    for (int i = 0; i < 254; i++) layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+
+    // Layer Up/Down edit the persistent bits: no hold is left for a release to end
+    layers_on(1);
+    layers_step(true); // from held layer 1 to layer 2
+    assert(layers_get_active() == 2 && layers_get_persistent_state() == 5);
+    layers_off(1);
+    assert(layers_get_state() == 5);
+    layers_step(false);
+    assert(layers_get_state() == 1);
+    layers_step(false); // nothing below the base layer
+    assert(layers_get_state() == 1);
+    layers_step(true);
+    layers_step(true);
+    layers_step(true); // no layer 3 in this keymap
+    assert(layers_get_state() == 7 && layers_get_active() == 2);
+
+    // Init clears every hold and persistent bit
+    layers_on(1);
+    layers_init();
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    layers_on(1);
+    layers_off(1);
+    assert(layers_get_state() == 1);
+    printf("  ✔ test_layers_shared_holds passed\n");
+}
+
+static void test_layers_lock(void) {
+    layers_init();
+    // Lock a held layer: it outlives its key; unlock turns it off
+    layers_on(1);
+    layers_lock_toggle(1);
+    layers_off(1);
+    assert(layers_get_active() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 1);
+
+    // Unlock while still held: on until the key is released
+    layers_on(2);
+    layers_lock_toggle(2);
+    layers_lock_toggle(2);
+    assert(layers_get_active() == 2);
+    layers_off(2);
+    assert(layers_get_state() == 1);
+
+    // TG off drops the lock; the next Layer Lock locks again
+    layers_lock_toggle(1);
+    layers_toggle(1);
+    assert(layers_get_state() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_active() == 1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 1);
+
+    // Never the base layer, nor one the keymap lacks
+    layers_lock_toggle(0);
+    layers_lock_toggle(5);
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    printf("  ✔ test_layers_lock passed\n");
+}
+
+// DF (QMK's set_single_default_layer): the default layer moves until restart; it replaces layer 0
+// in the persistent bits and is what remains when every other layer goes off. TO sets default | its layer.
+static void test_layers_default(void) {
+    memcpy(dynamic_keymap, keymap, sizeof(keymap));
+    layers_init();
+    assert(layers_get_default() == 1);
+    layers_toggle(1);
+    layers_set_default(2); // DF(2) with layer 1 on: 2 replaces 0, layer 1 stays
+    assert(layers_get_default() == 4 && layers_get_state() == 6 && layers_get_persistent_state() == 6);
+    assert(layers_get_active() == 2 && layers_lookup_key(0, 2) == K_X);
+    assert(layers_lookup_key(0, 1) == 0); // transparent on 2 and 1: layer 0 is no longer below
+    layers_toggle(1);
+    layers_toggle(2);
+    assert(layers_get_state() == 4); // every layer off: the default remains, not layer 0
+    layers_toggle(2);
+    assert(layers_get_state() == 4);
+    layers_set_state(0);
+    assert(layers_get_state() == 4);
+    layers_set_state(layers_get_default() | (1U << 1)); // TO(1)
+    assert(layers_get_state() == 6 && layers_get_active() == 2);
+    layers_set_default(9); // a layer the keymap lacks: ignored
+    assert(layers_get_default() == 4 && layers_get_state() == 6);
+    layers_set_default(0); // DF(0): back to the stock base
+    assert(layers_get_default() == 1 && layers_get_state() == 3 && layers_lookup_key(0, 1) == K_B);
+    layers_set_default(1);
+    layers_init(); // a restart forgets DF
+    assert(layers_get_default() == 1 && layers_get_state() == 1);
+
+    // The default layer stays under every other layer. TG(0) while idle does nothing, so the
+    // transparent keys of a held MO(1) still reach layer 0 (as in v0.9.2)
+    layers_toggle(0);
+    assert(layers_get_state() == 1 && layers_get_persistent_state() == 1);
+    layers_on(1);
+    assert(layers_get_state() == 3 && layers_lookup_key(0, 1) == K_B);
+    layers_off(1);
+
+    // DF(1), then Layer Down on it, or TG of it: MO(2) still falls through to layer 1
+    layers_set_default(1);
+    layers_step(false);
+    assert(layers_get_state() == 2 && layers_get_active() == 1);
+    layers_on(2);
+    assert(layers_get_state() == 6 && layers_lookup_key(0, 0) == K_1);
+    layers_off(2);
+    layers_toggle(1);
+    layers_on(2);
+    assert(layers_get_state() == 6 && layers_lookup_key(0, 0) == K_1);
+    layers_off(2);
+    layers_set_state(0); // the default layer is kept, as is a locked-then-unlocked one
+    layers_lock_toggle(1);
+    layers_lock_toggle(1);
+    assert(layers_get_state() == 2 && layers_get_persistent_state() == 2);
+    // System 2 then DF(2), DF(0) (keyboard.c re-adds layer 2): test_keyboard.c
+    layers_init();
+    printf("  ✔ test_layers_default passed\n");
+}
+
+// DF and TO edit the persistent bits: a layer held by MO is never latched and stays on until released
+static void test_layers_default_holds(void) {
+    layers_init();
+    layers_on(1);          // MO(1) held
+    layers_set_default(2); // DF(2)
+    assert(layers_get_state() == 6 && layers_get_persistent_state() == 4);
+    layers_off(1); // MO(1) released: layer 1 is off
+    assert(layers_get_state() == 4);
+
+    layers_set_default(0);
+    layers_on(1);                                       // MO(1) held
+    layers_set_state(layers_get_default() | (1U << 2)); // TO(2): held layer 1 stays (DMK's choice)
+    assert(layers_get_state() == 7 && layers_get_active() == 2);
+    layers_off(1);
+    assert(layers_get_state() == 5 && layers_get_persistent_state() == 5);
+    layers_init();
+    printf("  ✔ test_layers_default_holds passed\n");
 }
 
 // --- Test 3: USB HID Report Engine (Zero-Queue) ---
@@ -374,7 +559,9 @@ static void test_usb_hid_reports_and_zero_queue(void) {
     usb_process_key(K_A, true);
     assert(s_send_report_count == 2);
 
-    // Release K_A
+    // Release K_A: the first holder's release keeps it, the last one's sends the release
+    usb_process_key(K_A, false);
+    assert(s_send_report_count == 2 && s_last_sent_report.Keycodes[0] == K_A);
     usb_process_key(K_A, false);
     assert(s_send_report_count == 3);
     assert(s_last_sent_report.Keycodes[0] == 0);
@@ -437,6 +624,88 @@ static void test_usb_matrix_batch(void) {
     assert(s_last_sent_report.Modifier == MOD_LSHIFT && s_last_sent_report.Keycodes[1] == 0);
 }
 
+static bool report_has(uint8_t kc) {
+    for (int i = 0; i < 6; i++)
+        if (s_last_sent_report.Keycodes[i] == kc) return true;
+    return false;
+}
+
+// A key or modifier goes up with its last holder, whichever path pressed it
+static void test_usb_shared_holds(void) {
+    usb_init();
+    // Held Left Shift, then a Mod-Tap(LShift) hold or a sent one-shot Shift ends: Shift stays
+    usb_process_key(K_LSFT, true);
+    usb_process_modifiers(MOD_LSHIFT, true);
+    usb_process_modifiers(MOD_LSHIFT, false);
+    assert(s_last_sent_report.Modifier == MOD_LSHIFT);
+    usb_process_key(K_LSFT, false);
+    assert(s_last_sent_report.Modifier == 0);
+
+    // Two modified keys with the same mod (weak mods): releasing one keeps the mod for the other
+    usb_process_key_with_modifiers(MOD_RALT, K_A, true);
+    usb_process_key_with_modifiers(MOD_RALT, K_B, true);
+    usb_process_key_with_modifiers(MOD_RALT, K_A, false);
+    assert(s_last_sent_report.Modifier == MOD_RALT && report_has(K_B) && !report_has(K_A));
+    usb_process_key_with_modifiers(MOD_RALT, K_B, false);
+    assert(s_last_sent_report.Modifier == 0 && !report_has(K_B));
+
+    // A plain key and a modified key with the same keycode
+    usb_process_key(K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, false);
+    assert(s_last_sent_report.Modifier == 0 && report_has(K_A));
+    usb_process_key(K_A, false);
+    assert(!report_has(K_A));
+
+    // Two keys on the same keycode in one scan (batched)
+    usb_process_batched_key(K_C, true);
+    usb_process_batched_key(K_C, true);
+    usb_flush_batched_keys();
+    usb_process_batched_key(K_C, false);
+    usb_flush_batched_keys();
+    assert(report_has(K_C));
+    usb_process_batched_key(K_C, false);
+    usb_flush_batched_keys();
+    assert(!report_has(K_C));
+
+    // Releases with no holder are ignored, never underflow
+    usb_process_key(K_D, false);
+    usb_process_modifiers(MOD_LCTRL, false);
+    usb_process_key_with_modifiers(MOD_LGUI, 0, false);
+    usb_process_key(K_D, true);
+    usb_process_modifiers(MOD_LCTRL, true);
+    assert(report_has(K_D) && s_last_sent_report.Modifier == MOD_LCTRL);
+    usb_process_key(K_D, false);
+    usb_process_modifiers(MOD_LCTRL, false);
+    assert(!report_has(K_D) && s_last_sent_report.Modifier == 0);
+
+    // Counts saturate at 255 instead of wrapping to zero
+    for (int i = 0; i < 300; i++) {
+        usb_process_key(K_E, true);
+        usb_process_modifiers(MOD_LALT, true);
+    }
+    for (int i = 0; i < 254; i++) {
+        usb_process_key(K_E, false);
+        usb_process_modifiers(MOD_LALT, false);
+    }
+    assert(report_has(K_E) && s_last_sent_report.Modifier == MOD_LALT);
+    usb_process_key(K_E, false);
+    usb_process_modifiers(MOD_LALT, false);
+    assert(!report_has(K_E) && s_last_sent_report.Modifier == 0);
+
+    // usb_init clears every count
+    usb_process_key(K_F, true);
+    usb_process_key(K_F, true);
+    usb_process_modifiers(MOD_RGUI, true);
+    usb_init();
+    usb_process_key(K_F, true);
+    usb_process_key(K_F, false);
+    usb_process_modifiers(MOD_RGUI, true);
+    usb_process_modifiers(MOD_RGUI, false);
+    assert(!report_has(K_F) && s_last_sent_report.Modifier == 0);
+    printf("  ✔ test_usb_shared_holds passed\n");
+}
+
 int main(void) {
     printf("\n=== Running ECK Host-Based C Core Unit Tests ===\n\n");
 
@@ -451,10 +720,15 @@ int main(void) {
     printf("\n[2/3] Testing Layers subsystem...\n");
     test_layers_stack_and_fallthrough();
     test_layers_beyond_keymap_ignored();
+    test_layers_shared_holds();
+    test_layers_lock();
+    test_layers_default();
+    test_layers_default_holds();
 
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();
     test_usb_matrix_batch();
+    test_usb_shared_holds();
 
     printf("\n🎉 All C core unit tests passed successfully!\n\n");
     return 0;

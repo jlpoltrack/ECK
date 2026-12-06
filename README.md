@@ -45,7 +45,7 @@ Use the web flasher's Realforce R3S tab or a release `.rfb`, or build it (see [B
 
 ```bash
 ./build.sh r3s
-uv run -q --with hidapi python3 tools/r3s/r3s_backup.py flash build/r3s/hhkb_ec_r3s.rfb
+uv run -q --with hidapi python3 tools/r3s/r3s_backup.py flash build/r3s/eck_r3s.rfb
 ```
 
 Chords (hold Fn + Ctrl): **W** switches Mac mode (Alt and Win swap on both sides, until unplugged; Simple Mode blinks blue twice for Mac, once for Win), **V** VIA mode (twice into VIA, once back to Vial). Num, Caps and Scroll Lock light as the computer reports them (macOS reports only Caps Lock). During a firmware update Simple Mode stays magenta.
@@ -70,9 +70,9 @@ A day of 2 h typing, 6 h idle and 16 h asleep comes to roughly 2-3 months on two
 Needs the Arm GNU Toolchain 15.3.Rel2 (`arm-none-eabi-gcc`; CI uses the same), CMake, `uv`, and for the Hybrid `.hfb` the nRF5 SDK 17.1.1, found through `$NRF5_SDK_ROOT`, `../../SDKs/nRF5_SDK_17.1.1` or `../nRF5_SDK_17.1.1`.
 
 ```bash
-./build.sh hybrid    # build/hybrid/hhkb_ec_hybrid.bin and .hfb; also classic, type_s, hybrid_jis, type_s_jis, r3s
+./build.sh hybrid    # build/hybrid/eck_hybrid.bin and .hfb; also classic, type_s, hybrid_jis, type_s_jis, r3s
 tests/run_all_tests.sh
-uv run --with hidapi python3 tools/hybrid_update.py stm32 build/hybrid/hhkb_ec_hybrid.bin
+uv run --with hidapi python3 tools/hybrid_update.py stm32 build/hybrid/eck_hybrid.bin
 ```
 
 Options, CI and releases: [docs/build.md](docs/build.md).

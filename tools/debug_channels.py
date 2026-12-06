@@ -7,7 +7,7 @@ import sys
 
 from via_hid import open_keyboard, via
 
-CHANNELS = {"matrix": 19, "via": 23, "rate": 24, "cal": 25}  # VIA custom value IDs (hhkb_via_controls.c)
+CHANNELS = {"matrix": 19, "via": 23, "rate": 24, "cal": 25}  # VIA custom value IDs (eck_via_controls.c)
 
 
 def main():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure HHKB Topre key depth over USB (firmware built with -d ...,HHKB_ADC_DIAGNOSTICS).
+"""Measure HHKB Topre key depth over USB (firmware built with -d ...,ECK_ADC_DIAGNOSTICS).
 
   live           press keys slowly: shows the deepest key; after each press prints the depth at
                  which the firmware registered it (actuation) and released it, and the peak
@@ -49,7 +49,7 @@ class Kbd:
         if not getattr(self, "checked", False):  # without the readout the request is echoed: zeros
             self.checked = True
             if not any(self.diag_block(3, 0)):  # every key has a nonzero range in a real reply
-                sys.exit("no depth data: flash a build from ./build.sh hybrid -d HHKB_ADC_DIAGNOSTICS")
+                sys.exit("no depth data: flash a build from ./build.sh hybrid -d ECK_ADC_DIAGNOSTICS")
         r = self.q([0x08, 0, DIAG_ID, kind, first])
         return [int.from_bytes(r[5 + 2 * i:7 + 2 * i], "little") for i in range(min(13, N - first))]
 
@@ -164,7 +164,7 @@ def stacks(k, every):
         r = k.q([0x08, 0, DIAG_ID, 5, 0])
         v = [int.from_bytes(r[5 + 2 * i:7 + 2 * i], "little") for i in range(2 * len(STACKS))]
         if not any(v):
-            sys.exit("no stack data: flash a build from ./build.sh hybrid -d HHKB_ADC_DIAGNOSTICS")
+            sys.exit("no stack data: flash a build from ./build.sh hybrid -d ECK_ADC_DIAGNOSTICS")
         print(time.strftime("%H:%M:%S"))
         for i, name in enumerate(STACKS):
             size, peak = v[2 * i], v[2 * i + 1]
@@ -193,7 +193,7 @@ def main():
         for _ in range(int(float(sys.argv[2]) if len(sys.argv) > 2 else 5)):
             time.sleep(1)
             half, full, missed = k.diag_block(4, 0)[:3]
-            whole = f"{full} us, missed slots {(missed - missed0) & 0xFFFF}" if full else "n/a (needs HHKB_SCAN_DIAGNOSTICS)"
+            whole = f"{full} us, missed slots {(missed - missed0) & 0xFFFF}" if full else "n/a (needs ECK_SCAN_DIAGNOSTICS)"
             print(f"longest scan half with interrupts off: {half} us, longest whole scan: {whole}", flush=True)
     elif cmd == "stacks":
         stacks(k, float(sys.argv[2]) if len(sys.argv) > 2 else 0)

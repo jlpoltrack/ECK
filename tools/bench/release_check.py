@@ -24,10 +24,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from via_hid import open_keyboard, via  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-HFB = os.path.join(ROOT, "build/hybrid/hhkb_ec_hybrid.hfb")
-BIN = os.path.join(ROOT, "build/hybrid/hhkb_ec_hybrid.bin")  # the STM32 alone: no nRF5 SDK needed
-DIAG_DEFS = "HHKB_ADC_DIAGNOSTICS,HHKB_SCAN_DIAGNOSTICS"
-VERSION_ID, NRF_ID = 28, 30   # VIA custom values (stm32/via/hhkb_via_controls.c)
+HFB = os.path.join(ROOT, "build/hybrid/eck_hybrid.hfb")
+BIN = os.path.join(ROOT, "build/hybrid/eck_hybrid.bin")  # the STM32 alone: no nRF5 SDK needed
+DIAG_DEFS = "ECK_ADC_DIAGNOSTICS,ECK_SCAN_DIAGNOSTICS"
+VERSION_ID, NRF_ID = 28, 30   # VIA custom values (stm32/via/eck_via_controls.c)
 UPD_RESTART, UPD_RECOVERY = 4, 5
 # Baselines (docs/bench.md, v0.7.2): interrupts-off scan half 389 us, rest noise median p-p 14-15.5
 SCAN_HALF_WARN_US, SCAN_WHOLE_LIMIT_US, NOISE_WARN = 450, 1000, 18

@@ -226,6 +226,9 @@ bool vial_combo_on_release(uint8_t row, uint8_t col) {
 
 /* ---------------- Key overrides ---------------- */
 static struct { bool active, keep; uint8_t row, col; uint32_t sent; } ko;
+// Triggers still down whose override another key ended: their release has nothing to release
+static uint16_t s_ko_ended[NUM_ROWS];
+_Static_assert(NUM_COLS <= 16, "s_ko_ended holds 16 columns a row");
 
 static uint8_t four_mods(uint8_t m) { return (uint8_t)((m | (m >> 4)) & 0x0F); }
 
@@ -241,11 +244,26 @@ static bool ko_mods_ok(uint8_t need, uint8_t have, bool one_mod) {
     return true;
 }
 
-static void ko_end(void) {
-    if (!ko.active) return;
+static void ko_stop(void) {
     ko.active = false;
     release(SLOT_KO, &ko.sent);
     usb_suppress_mods(0);
+}
+
+// Ended by anything but its trigger's release: that release is swallowed
+static void ko_end(void) {
+    if (!ko.active) return;
+    if (ko.row < NUM_ROWS && ko.col < NUM_COLS) s_ko_ended[ko.row] |= (uint16_t)(1U << ko.col);
+    ko_stop();
+}
+
+// Takes the position's mark: true when its override ended early
+static bool ko_take_ended(uint8_t row, uint8_t col) {
+    if (row >= NUM_ROWS || col >= NUM_COLS) return false;
+    uint16_t bit = (uint16_t)(1U << col);
+    bool ended = (s_ko_ended[row] & bit) != 0;
+    s_ko_ended[row] &= (uint16_t)~bit;
+    return ended;
 }
 
 static bool ko_press(uint8_t row, uint8_t col, uint32_t key) {
@@ -384,7 +402,8 @@ uint8_t vial_caps_word_mods(uint8_t kc) { return caps_word_shift(kc) ? MOD_LSHIF
 static bool is_modifier_or_layer(uint32_t k) {
     uint32_t kind = k & 0xFF000000;
     return (k >= 0xE0 && k <= 0xE7) || (k >= L_0 && k <= L_15) || kind == KIND_MO || kind == KIND_TG ||
-           kind == KIND_OS || k == K_REPEAT || k == K_ALT_REPEAT || k == 0 || k == K_NULL;
+           kind == KIND_TO || kind == KIND_DF || kind == KIND_OS || k == K_REPEAT || k == K_ALT_REPEAT || k == 0 ||
+           k == K_NULL;
 }
 
 static int td_index(uint32_t key) {
@@ -410,7 +429,9 @@ uint32_t vial_features_on_press(uint8_t row, uint8_t col, uint32_t key) {
     return key;
 }
 
-static bool system_base_layer(uint8_t l) { return l == 0 || (l == 2 && hhkb_get_system()); }
+static bool system_base_layer(uint8_t l) {
+    return l == 0 || ((layers_get_default() >> l) & 1U) || (l == 2 && eck_get_system());
+}
 
 bool vial_features_process(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
     int td = td_index(key);
@@ -436,9 +457,11 @@ bool vial_features_process(uint8_t row, uint8_t col, uint32_t key, bool pressed)
         return true;
     default: break;
     }
-    if (row == KEYBOARD_VIRTUAL_ROW || !s_ko_on) return false; // features' own keys are never overridden
+    if (row == KEYBOARD_VIRTUAL_ROW) return false; // features' own keys are never overridden
+    if (ko_take_ended(row, col) && !pressed) return true; // a press clears a stale mark
+    if (!s_ko_on) return false;
     if (pressed) return ko_press(row, col, key);
-    if (ko.active && ko.row == row && ko.col == col) { ko_end(); return true; }
+    if (ko.active && ko.row == row && ko.col == col) { ko_stop(); return true; }
     return false;
 }
 
@@ -477,6 +500,7 @@ TickType_t vial_features_check_timeouts(TickType_t now) {
 void vial_features_init(void) {
     memset(tds, 0, sizeof(tds));
     memset(&ko, 0, sizeof(ko));
+    memset(s_ko_ended, 0, sizeof(s_ko_ended));
     memset(cb_active, 0, sizeof(cb_active));
     memset(s_repeat_down, 0, sizeof(s_repeat_down));
     cb_n = 0;

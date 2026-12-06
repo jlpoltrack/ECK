@@ -73,7 +73,7 @@ void platform_init(void) {
     SystemCoreClock = 32000000;
 
     // Initialize HHKB matrix hardware (ADC, OpAmp, demuxers)
-    hhkb_matrix_hardware_init();
+    eck_matrix_hardware_init();
 }
 
 void platform_system_reset(void) {

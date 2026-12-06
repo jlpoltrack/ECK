@@ -31,7 +31,7 @@ static uint16_t s_usb_consumer;
 /* The host stopped taking reports while the queue was full: merge instead of waiting. */
 static volatile bool s_usb_stalled;
 #define USB_QUEUE_WAIT_MS 20U
-#ifdef HHKB_SCAN_DIAGNOSTICS
+#ifdef ECK_SCAN_DIAGNOSTICS
 static volatile uint32_t s_usb_keyboard_queue_peak;
 static volatile uint32_t s_usb_keyboard_queue_full;
 #endif
@@ -76,11 +76,11 @@ static bool usb_enqueue_key_report(const queued_key_report_t *report) {
     /* Bounded: the keyboard task also runs the power switch, battery and LED ticks. */
     TickType_t start = xTaskGetTickCount();
     while (tud_mounted() && !tud_suspended()) {
-#ifdef HHKB_SCAN_DIAGNOSTICS
+#ifdef ECK_SCAN_DIAGNOSTICS
         if (uxQueueSpacesAvailable(s_keyboard_queue) == 0) s_usb_keyboard_queue_full++;
 #endif
         if (xQueueSend(s_keyboard_queue, report, s_usb_stalled ? 0 : pdMS_TO_TICKS(1)) == pdTRUE) {
-#ifdef HHKB_SCAN_DIAGNOSTICS
+#ifdef ECK_SCAN_DIAGNOSTICS
             UBaseType_t waiting = uxQueueMessagesWaiting(s_keyboard_queue);
             if (waiting > s_usb_keyboard_queue_peak) s_usb_keyboard_queue_peak = waiting;
 #endif
@@ -127,7 +127,7 @@ static void usb_device_task(void *param) {
 #ifdef VIAL_ENABLE
         via_mode_task();
 #endif
-        hhkb_settings_task();
+        eck_settings_task();
         via_eeprom_task();
         usb_diag_task();
         debug_console_flush();
@@ -141,7 +141,7 @@ bool USB_HID_Init(void) {
     if (!s_keyboard_queue) return false;
 
     tusb_init();
-#ifdef HHKB_ADC_DIAGNOSTICS
+#ifdef ECK_ADC_DIAGNOSTICS
     stack_diag_register(STACK_DIAG_USBD, s_usb_task_stack, sizeof(s_usb_task_stack) / sizeof(StackType_t));
 #endif
     s_usb_task_handle = xTaskCreateStatic(usb_device_task, "usbd", sizeof(s_usb_task_stack) / sizeof(StackType_t), NULL, TASK_PRIO_USBD, s_usb_task_stack, &s_usb_task_tcb);

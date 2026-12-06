@@ -2,14 +2,14 @@
 
 # Hybrid: install, update, go back to stock
 
-The Hybrid has two chips: the STM32 (keyboard, USB) and the nRF52 (Bluetooth). One `.hfb` (`./build.sh hybrid`, or from a release) carries both. Every step runs over USB and was tested end to end on a PD-KB800BS (install also by a user on a JIS PD-KB820WS, from Linux). You need `dfu-util` (e.g. `brew install dfu-util`) and `uv`. On Linux, run the tools with `sudo`: they open the keyboard's HID interfaces and ST's DFU loader. The [web flasher](https://jlpoltrack.github.io/ECK/) does the same from a page, but hasn't been run on a keyboard yet.
+The Hybrid has two chips: the STM32 (keyboard, USB) and the nRF52 (Bluetooth). One `.hfb` (`./build.sh hybrid`, or from a release) carries both. Every step runs over USB (updates also over Bluetooth, [below](#2-updating-eck)) and was tested end to end on a PD-KB800BS (install also by a user on a JIS PD-KB820WS, from Linux). You need `dfu-util` (e.g. `brew install dfu-util`) and `uv`. On Linux, run the tools with `sudo`: they open the keyboard's HID interfaces and ST's DFU loader. The [web flasher](https://jlpoltrack.github.io/ECK/) does the same from a page; it has updated, backed up and recovered a Hybrid, but first install from stock is untested.
 
 ## 1. First install (from stock)
 
 PFU's own updater installs both chips. Keep the keyboard plugged in until the tool says the Bluetooth wait is over (~15 s):
 
 ```sh
-uv run --with hidapi python3 tools/hhkb_flasher.py build/hybrid/hhkb_ec_hybrid.hfb
+uv run --with hidapi python3 tools/hhkb_flasher.py build/hybrid/eck_hybrid.hfb
 ```
 
 Then replace PFU's updater in Bank 1 with ECK's boot stub, which enables updates and recovery over USB (`--stub FILE` picks another stub image):
@@ -26,7 +26,7 @@ uv run --with hidapi python3 tools/hybrid_update.py boot
 With ECK running, `hybrid_update.py` switches the keyboard into the right mode itself:
 
 ```sh
-H=build/hybrid/hhkb_ec_hybrid.hfb
+H=build/hybrid/eck_hybrid.hfb
 uv run --with hidapi python3 tools/hybrid_update.py stm32 $H   # keyboard firmware, ~30 s
 uv run --with hidapi python3 tools/hybrid_update.py nrf $H     # Bluetooth firmware, ~40 s
 ```
@@ -67,12 +67,12 @@ Both chips then hold PFU's firmware byte for byte, and PFU's updater works again
 
 ## 4. Recovery
 
-If ECK doesn't start, **take the batteries out, then hold the power switch while plugging in USB** (keep holding about 2 s). The boot stub checks the switch only at a reset, and with batteries in, plugging in USB doesn't reset a running keyboard. It then starts ST's DFU loader (it also does so whenever Bank 2 fails its check), and `hybrid_update.py stm32 …` writes a working image.
+If ECK doesn't start, **take the batteries out, then hold the power switch while plugging in USB** (keep holding about 2 s). The boot stub checks the switch only at a reset, and with batteries in, plugging in USB doesn't reset a running keyboard. It then starts ST's DFU loader (it also does so whenever Bank 2 fails its check), and `hybrid_update.py stm32 …` writes a working image. On a Hybrid running ECK, `hybrid_update.py dfu` starts the loader and leaves it running (for `dfu-util` by hand).
 
 If Bluetooth is broken but USB works, stage an image through the nRF52's recovery mode, which starts without Bluetooth:
 
 ```sh
-uv run --with hidapi python3 tools/hybrid_update.py nrf --recovery build/hybrid/hhkb_ec_hybrid.hfb
+uv run --with hidapi python3 tools/hybrid_update.py nrf --recovery build/hybrid/eck_hybrid.hfb
 ```
 
 Only SWD recovers a power loss during the few seconds Bank 1 is written, or an nRF52 app too broken to reach recovery mode.

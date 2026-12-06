@@ -23,7 +23,7 @@ uint32_t from_via_keycode(uint16_t via_key) {
     assert(via_key < n_codes);
     return codes[via_key];
 }
-#include "hhkb_keymap_storage.c"
+#include "eck_keymap_storage.c"
 
 static void restart(void) {
     active_slot = -1;

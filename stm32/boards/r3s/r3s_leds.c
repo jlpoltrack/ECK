@@ -60,9 +60,9 @@ void board_leds_off(void) {
 
 void board_leds_write(bool lit0, bool lit1, uint8_t host_leds) {
     (void)lit0;
-    uint8_t c = hhkb_get_led_style(0); /* VIA: bit 0 red, 1 green, 2 blue */
+    uint8_t c = eck_get_led_style(0); /* VIA: bit 0 red, 1 green, 2 blue */
     uint32_t colour = (c & 1U ? RED : 0) | (c & 2U ? GREEN : 0) | (c & 4U ? BLUE : 0);
-    TIM21->CCR1 = CCR1_OF(hhkb_get_led_style(1));
+    TIM21->CCR1 = CCR1_OF(eck_get_led_style(1));
     for (unsigned i = 0; i < 3; i++) s_colour[i] = ((host_leds >> i) & 1U) ? colour : 0;
     s_colour[SIMPLE] = lit1 ? colour : 0;
 }

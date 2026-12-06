@@ -1,5 +1,5 @@
-#ifndef HHKB_SETTINGS_STORAGE_GUARD_H
-#define HHKB_SETTINGS_STORAGE_GUARD_H
+#ifndef ECK_SETTINGS_STORAGE_GUARD_H
+#define ECK_SETTINGS_STORAGE_GUARD_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -7,7 +7,7 @@
 
 /* A recognised record owns only its original length. On migration, all bytes
  * newly occupied by the current format must still be zero. */
-static inline bool hhkb_settings_region_writable(volatile const uint8_t *bytes,
+static inline bool eck_settings_region_writable(volatile const uint8_t *bytes,
                                                  size_t current_size,
                                                  size_t old_a_size,
                                                  size_t old_b_size,
