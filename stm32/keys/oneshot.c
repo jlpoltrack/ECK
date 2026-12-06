@@ -35,7 +35,7 @@ bool oneshot_should_consume(uint32_t key) {
     if (key == 0 || (key >= L_0 && key <= L_15) || (key >= 0xE0 && key <= 0xE7))
         return false;
     uint32_t pfx = key & 0xFF000000;
-    if (pfx == KIND_MO || pfx == KIND_TG || pfx == KIND_OS || pfx == KIND_HT)
+    if (pfx == KIND_MO || pfx == KIND_TG || pfx == KIND_TO || pfx == KIND_DF || pfx == KIND_OS || pfx == KIND_HT)
         return false;
     return !(key == K_LYRUP || key == K_LYRDWN || key == K_NULL);
 }

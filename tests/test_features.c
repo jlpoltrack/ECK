@@ -100,6 +100,9 @@ int main(void) {
     assert(layer_holds[2] == 0);
     assert(!oneshot_has_active());
     assert(OS_SHIFT == OS(K_LSFT) && OS_CTRL == OS(K_LCTL)); // mask aliases are one-shot mods
+    // Layer keys, TO and DF too, leave a pending one-shot for the next key
+    assert(!oneshot_should_consume(MO(1)) && !oneshot_should_consume(TO(1)) && !oneshot_should_consume(DF(2)));
+    assert(oneshot_should_consume(K_A));
     assert(oneshot_process_event(OS(K_LCTL), true));
     g_mock_ticks = 20;
     assert(oneshot_process_event(OS(K_LCTL), false));

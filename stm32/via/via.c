@@ -138,6 +138,10 @@ uint16_t to_via_keycode(uint32_t key) {
         return 0x5220 | (key & 0xFF);
     if ((key & 0xFF000000) == KIND_TG)
         return 0x5260 | (key & 0xFF);
+    if ((key & 0xFF000000) == KIND_TO)
+        return 0x5200 | (key & 0x1F);
+    if ((key & 0xFF000000) == KIND_DF)
+        return 0x5240 | (key & 0x1F);
 
     if ((key & 0xFF000000) == KIND_HT) {
         uint8_t layer_or_mod = (key >> 8) & 0xFF;
@@ -220,6 +224,12 @@ uint32_t from_via_keycode(uint16_t via_key) {
     if (via_key >= 0x5220 && via_key <= 0x523F) {
         return MO(via_key & 0x0F);
     }
+
+    // TO and DF keep VIA's 5-bit layer, so it reads back as set (one the keymap lacks does nothing)
+    if (via_key >= 0x5200 && via_key <= 0x521F)
+        return TO(via_key & 0x1F);
+    if (via_key >= 0x5240 && via_key <= 0x525F)
+        return DF(via_key & 0x1F);
 
     return K_NULL;
 }

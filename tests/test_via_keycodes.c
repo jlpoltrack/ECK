@@ -127,7 +127,8 @@ int main(void) {
         assert(from_via_keycode(to_via_keycode(k)) == k);
     }
     const uint32_t defaults[] = {K_TRNS, K_NULL, K_A, K_LSFT, K_RGUI, K_POWER, K_VOLU, K_VOLD, K_MUTE, K_PSCR,
-                                 MO(1), MO(2), MO(3), M(0), M(15), K_BOOTLOADER, K_LYRUP, K_LYRDWN};
+                                 MO(1), MO(2), MO(3), M(0), M(15), K_BOOTLOADER, K_LYRUP, K_LYRDWN,
+                                 TO(0), TO(3), DF(0), DF(2)};
     for (size_t i = 0; i < sizeof defaults / sizeof defaults[0]; i++)
         assert(from_via_keycode(to_via_keycode(defaults[i])) == defaults[i]);
 
@@ -187,6 +188,14 @@ int main(void) {
     assert(from_via_keycode(0x00CD) == K_NULL);
     assert(from_via_keycode(0x7E01) == 0x7E01 && to_via_keycode(0x7E01) == 0x7E01);
     assert(from_via_keycode(0x7700) == M(0) && to_via_keycode(M(0)) == 0x7700);
+
+    // TO(layer) 0x5200 and DF(layer) 0x5240: own kinds, all 32 layers both ways, no wrap onto 0-15
+    for (uint16_t l = 0; l < 32; l++) {
+        assert(from_via_keycode(0x5200 | l) == TO(l) && to_via_keycode(TO(l)) == (0x5200 | l));
+        assert(from_via_keycode(0x5240 | l) == DF(l) && to_via_keycode(DF(l)) == (0x5240 | l));
+    }
+    assert(from_via_keycode(0x5220) == MO(0) && from_via_keycode(0x5260) == TG(0)); // neighbours unchanged
+    assert(KIND_TO != KIND_DF && (TO(1) & 0xFF000000) == KIND_TO && (DF(1) & 0xFF000000) == KIND_DF);
 
     // 4. Bootloader
     assert(from_via_keycode(0x7C00) == K_BOOTLOADER);
