@@ -380,8 +380,8 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_
         return;
     }
     (void)instance;
-    (void)bufsize;
-    if (report_type == HID_REPORT_TYPE_OUTPUT) {
+    // A zero-length SET_REPORT(Output) has no LED byte: buffer[0] would be stale.
+    if (report_type == HID_REPORT_TYPE_OUTPUT && bufsize >= 1) {
         events_hid_leds(buffer[0]);
     }
 }
