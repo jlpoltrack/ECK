@@ -35,7 +35,7 @@ static uint8_t s_host_leds;
 static void update_system_layer(void) {
     uint16_t state = layers_get_persistent_state() & (uint16_t)~(1U << 2); // never latch a held layer
     if (eck_get_system()) state |= 1U << 2;
-    layers_set_state(state | 1U);
+    layers_set_state(state | layers_get_default());
 }
 
 void indicators_init(void) { board_leds_init(); }

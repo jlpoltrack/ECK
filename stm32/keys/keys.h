@@ -611,6 +611,9 @@
 #define KIND_HT 0x04000000
 #define KIND_TG 0x08000000
 #define KIND_MO 0x10000000
+// New kinds take unused values (saved keymaps keep their meaning); DMK uses the same two
+#define KIND_TO 0x0C000000
+#define KIND_DF 0x0D000000
 
 // Helper Macros for Keymaps
 #define MK(mod_mask, kc) (KIND_MK | ((mod_mask) << 8) | (kc))
@@ -622,6 +625,8 @@
 #define HT_IS_LAYER(key) (!((key) & HT_MODS_FLAG) && (((key) >> 8) & 0xFF) < 16)
 #define TG(layer) (KIND_TG | (layer))
 #define MO(layer) (KIND_MO | (layer))
+#define TO(layer) (KIND_TO | (layer)) // only this layer over the base, on press
+#define DF(layer) (KIND_DF | (layer)) // default (base) layer until restart
 
 #define OS(val)                                                                                                        \
     ((val) < 32 ? (KIND_OS | 0x20000 | (val))                                                                           \

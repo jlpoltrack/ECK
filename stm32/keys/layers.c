@@ -15,15 +15,17 @@
 // Current highest active layer index (0..15)
 uint8_t layer = 0;
 
-// Effective layers: persistent bits | held layers (base layer 0 when none)
+// Effective layers: persistent bits | held layers (the default layer when none)
 static uint16_t layer_state = 1;
-// Persistent layers (TG, Layer Lock, Layer Up/Down, layers_set_state) stay on until turned off
+// Persistent layers (TG, TO, DF, Layer Lock, Layer Up/Down, layers_set_state) stay on until turned off
 static uint16_t s_persistent = 1;
 // Momentary holders per layer (MO, layer-tap, one-shot layer): on until the last releases
 static uint8_t s_holds[16];
 #ifdef VIAL_ENABLE
 static uint16_t s_locked; // Layer Lock: locked layers, each also a persistent bit
 #endif
+// Default layer (DF; layer 0 until then): the one left on when every other layer is off
+static uint16_t s_default = 1;
 
 // Flat key index lookup table: layout_map[row][col] = flat layout index or 0xFF (unmapped)
 static uint8_t layout_map[NUM_ROWS][NUM_COLS];
@@ -63,7 +65,7 @@ void layers_init(void) {
             layout_map[layout[i].r][layout[i].c] = (uint8_t)i;
         }
     }
-    layer_state = s_persistent = 1;
+    layer_state = s_persistent = s_default = 1;
     memset(s_holds, 0, sizeof(s_holds));
     layer = 0;
 #ifdef VIAL_ENABLE
@@ -116,7 +118,7 @@ static void publish(void) {
         if (s_holds[i]) state |= (uint16_t)(1U << i);
     }
     state &= valid_layers();
-    layer_state = state ? state : 1; // the base layer when nothing else is on
+    layer_state = state ? state : s_default; // the default layer when nothing else is on
     layer = compute_active_layer(layer_state);
     DROP_STALE_LOCKS();
 }
@@ -140,6 +142,26 @@ void layers_lock_toggle(uint8_t layer_idx) {
 void layers_set_state(uint16_t state) {
     s_persistent = state & valid_layers();
     publish();
+}
+
+/**
+ * @brief Default layer bitmask (one bit): layer 0 until a DF key moves it.
+ */
+uint16_t layers_get_default(void) {
+    return s_default;
+}
+
+/**
+ * @brief DF: make a layer the default in place of the old one, until restart (QMK's DF).
+ * Swaps the persistent bits only, so a layer held at the time is not latched.
+ * @param layer_idx Layer index; one the keymap does not have is ignored.
+ */
+void layers_set_default(uint8_t layer_idx) {
+    if (layer_idx < layers_get_count()) {
+        uint16_t old = s_default;
+        s_default = (uint16_t)(1U << layer_idx);
+        layers_set_state((uint16_t)((s_persistent & ~old) | s_default));
+    }
 }
 
 /**

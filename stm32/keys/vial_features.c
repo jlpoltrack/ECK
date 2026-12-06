@@ -384,7 +384,8 @@ uint8_t vial_caps_word_mods(uint8_t kc) { return caps_word_shift(kc) ? MOD_LSHIF
 static bool is_modifier_or_layer(uint32_t k) {
     uint32_t kind = k & 0xFF000000;
     return (k >= 0xE0 && k <= 0xE7) || (k >= L_0 && k <= L_15) || kind == KIND_MO || kind == KIND_TG ||
-           kind == KIND_OS || k == K_REPEAT || k == K_ALT_REPEAT || k == 0 || k == K_NULL;
+           kind == KIND_TO || kind == KIND_DF || kind == KIND_OS || k == K_REPEAT || k == K_ALT_REPEAT || k == 0 ||
+           k == K_NULL;
 }
 
 static int td_index(uint32_t key) {
@@ -410,7 +411,9 @@ uint32_t vial_features_on_press(uint8_t row, uint8_t col, uint32_t key) {
     return key;
 }
 
-static bool system_base_layer(uint8_t l) { return l == 0 || (l == 2 && eck_get_system()); }
+static bool system_base_layer(uint8_t l) {
+    return l == 0 || ((layers_get_default() >> l) & 1U) || (l == 2 && eck_get_system());
+}
 
 bool vial_features_process(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
     int td = td_index(key);

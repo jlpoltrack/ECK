@@ -443,6 +443,55 @@ static void test_layers_lock(void) {
     printf("  ✔ test_layers_lock passed\n");
 }
 
+// DF (QMK's set_single_default_layer): the default layer moves until restart; it replaces layer 0
+// in the persistent bits and is what remains when every other layer goes off. TO sets default | its layer.
+static void test_layers_default(void) {
+    memcpy(dynamic_keymap, keymap, sizeof(keymap));
+    layers_init();
+    assert(layers_get_default() == 1);
+    layers_toggle(1);
+    layers_set_default(2); // DF(2) with layer 1 on: 2 replaces 0, layer 1 stays
+    assert(layers_get_default() == 4 && layers_get_state() == 6 && layers_get_persistent_state() == 6);
+    assert(layers_get_active() == 2 && layers_lookup_key(0, 2) == K_X);
+    assert(layers_lookup_key(0, 1) == 0); // transparent on 2 and 1: layer 0 is no longer below
+    layers_toggle(1);
+    layers_toggle(2);
+    assert(layers_get_state() == 4); // every layer off: the default remains, not layer 0
+    layers_toggle(2);
+    assert(layers_get_state() == 4);
+    layers_set_state(0);
+    assert(layers_get_state() == 4);
+    layers_set_state(layers_get_default() | (1U << 1)); // TO(1)
+    assert(layers_get_state() == 6 && layers_get_active() == 2);
+    layers_set_default(9); // a layer the keymap lacks: ignored
+    assert(layers_get_default() == 4 && layers_get_state() == 6);
+    layers_set_default(0); // DF(0): back to the stock base
+    assert(layers_get_default() == 1 && layers_get_state() == 3 && layers_lookup_key(0, 1) == K_B);
+    layers_set_default(1);
+    layers_init(); // a restart forgets DF
+    assert(layers_get_default() == 1 && layers_get_state() == 1);
+    printf("  ✔ test_layers_default passed\n");
+}
+
+// DF and TO edit the persistent bits: a layer held by MO is never latched and stays on until released
+static void test_layers_default_holds(void) {
+    layers_init();
+    layers_on(1);          // MO(1) held
+    layers_set_default(2); // DF(2)
+    assert(layers_get_state() == 6 && layers_get_persistent_state() == 4);
+    layers_off(1); // MO(1) released: layer 1 is off
+    assert(layers_get_state() == 4);
+
+    layers_set_default(0);
+    layers_on(1);                                       // MO(1) held
+    layers_set_state(layers_get_default() | (1U << 2)); // TO(2): held layer 1 stays (DMK's choice)
+    assert(layers_get_state() == 7 && layers_get_active() == 2);
+    layers_off(1);
+    assert(layers_get_state() == 5 && layers_get_persistent_state() == 5);
+    layers_init();
+    printf("  ✔ test_layers_default_holds passed\n");
+}
+
 // --- Test 3: USB HID Report Engine (Zero-Queue) ---
 #include "app_usb_hid.h"
 
@@ -647,6 +696,8 @@ int main(void) {
     test_layers_beyond_keymap_ignored();
     test_layers_shared_holds();
     test_layers_lock();
+    test_layers_default();
+    test_layers_default_holds();
 
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();

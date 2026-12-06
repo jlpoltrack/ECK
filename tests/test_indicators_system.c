@@ -3,12 +3,13 @@
 #include <stdint.h>
 #include "keys.h"
 
-static uint16_t persistent = 1, held; // as layers.c: effective state = persistent | held
+static uint16_t persistent = 1, held, default_layer = 1; // as layers.c: effective = persistent | held
 static uint8_t system_id, modes[2];
 static bool suspended;
 uint16_t layers_get_state(void) { return persistent | held; }
 uint16_t layers_get_persistent_state(void) { return persistent; }
 void layers_set_state(uint16_t s) { persistent = s; }
+uint16_t layers_get_default(void) { return default_layer; }
 uint8_t eck_get_system(void) { return system_id; }
 void eck_set_system(uint8_t s) { system_id = s; }
 uint8_t eck_get_led_mode(uint8_t i) { return modes[i]; }
@@ -49,6 +50,12 @@ int main(void) {
     held = 0; // releasing the layer key: the system switch didn't latch layer 1
     assert(state == 5 && persistent == 5);
     assert(indicators_process_key(ECK_SYSTEM_1, true));
+
+    // After DF(1) the System keys put layer 2 over layer 1, not back over layer 0
+    default_layer = persistent = 2;
+    assert(indicators_process_key(ECK_SYSTEM_2, true) && state == 6);
+    assert(indicators_process_key(ECK_SYSTEM_1, true) && state == 2);
+    default_layer = 1;
 
     persistent = 1;
     keyboard_platform_tick(500);

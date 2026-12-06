@@ -18,6 +18,7 @@
 
 // Project includes
 #include "config.h"
+#include "ec_settings.h"
 #include "keys.h"
 #include "platform.h"
 #include "matrix.h"
@@ -150,6 +151,20 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
         uint8_t lyr = (uint8_t)(key & 0xFF);
         if (pressed) {
             layers_toggle(lyr);
+        }
+        return;
+    }
+
+    // 3b. TO(layer): that layer over the base only; DF(layer): new default layer. On press, as QMK.
+    if ((key & 0xFF000000) == KIND_TO || (key & 0xFF000000) == KIND_DF) {
+        uint8_t lyr = (uint8_t)(key & 0xFF);
+        if (pressed && lyr < layers_get_count()) {
+            if ((key & 0xFF000000) == KIND_DF) {
+                layers_set_default(lyr);
+            } else { // the base is the default layer, and layer 2 in System 2
+                uint16_t base = layers_get_default() | (eck_get_system() ? 1U << 2 : 0U);
+                layers_set_state((uint16_t)(base | (1U << lyr)));
+            }
         }
         return;
     }
