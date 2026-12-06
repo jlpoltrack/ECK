@@ -42,17 +42,21 @@ bool oneshot_should_consume(uint32_t key) {
 
 void oneshot_send_lazy_mods(void) {
     for (int i = 0; i < MAX_OS_TRACKERS; i++) {
-        if (os_trackers[i].active && os_trackers[i].is_mod && ONESHOT_LAZY) {
+        if (os_trackers[i].active && os_trackers[i].is_mod && !os_trackers[i].mods_sent) {
             keyboard_send_modifiers(os_trackers[i].mod_mask, true);
+            os_trackers[i].mods_sent = true;
         }
     }
 }
 
+// Release what the tracker holds: a press for every release, so a key holding the same mod keeps it
 static void deactivate_os(OneShotState *os) {
-    if (os->is_mod)
-        keyboard_send_modifiers(os->mod_mask, false);
-    else
+    if (!os->active && !os->pending_release) return; // free: a nested key already ended it
+    if (os->is_mod) {
+        if (os->mods_sent) keyboard_send_modifiers(os->mod_mask, false);
+    } else {
         layers_off(os->layer);
+    }
     memset(os, 0, sizeof(OneShotState));
 }
 
@@ -169,6 +173,8 @@ bool oneshot_process_event(uint32_t key, bool pressed) {
             }
         }
         if (idx != -1) {
+            // Pressed again while active: end the old one first, so its layer hold or mods are released
+            if (os_trackers[idx].active || os_trackers[idx].pending_release) deactivate_os(&os_trackers[idx]);
             os_trackers[idx] = (OneShotState){.activate_time = xTaskGetTickCount(),
                                               .active = true,
                                               .pending_release = false,
@@ -177,8 +183,10 @@ bool oneshot_process_event(uint32_t key, bool pressed) {
                                               .mod_mask = target,
                                               .layer = target};
             if (is_mod) {
-                if (!ONESHOT_LAZY)
+                if (!ONESHOT_LAZY) {
                     keyboard_send_modifiers(target, true);
+                    os_trackers[idx].mods_sent = true;
+                }
             } else {
                 layers_on(target);
             }

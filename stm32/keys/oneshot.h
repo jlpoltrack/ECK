@@ -17,6 +17,7 @@ typedef struct {
     bool pending_release;
     TickType_t activate_time;
     bool key_pressed;
+    bool mods_sent; // its mods were pressed (lazy mods wait for a key): only then release them
 } OneShotState;
 
 #ifndef MAX_OS_TRACKERS
