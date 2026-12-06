@@ -117,6 +117,29 @@ static void test_macro_holds(void) {
     assert(s_sent_key[1] == 0xE1 && !s_sent_pressed[1]);
     assert(s_sent_key[2] == 0x05 && s_sent_pressed[2]); // b
     run_macro(1);
+
+    // Macro 1 = Down(LCtrl) Tap(C) Up(LCtrl), cut short by macro 2 after the C press: C and LCtrl
+    // are released, and macro 1 then runs whole. A Down left by a finished macro (0) stays held.
+    const uint8_t cut[] = {1, 2, 0xE3, 0, 1, 2, 0xE0, 1, 1, 0x06, 1, 3, 0xE0, 0, 'b', 0};
+    set_macros(cut, sizeof cut);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && s_sent_pressed[0]);
+    s_sent_count = 0;
+    via_macro_send(1); // LCtrl down, C down, then waits
+    assert(s_sent_count == 2 && s_sent_key[0] == 0xE0 && s_sent_key[1] == 0x06);
+    via_macro_send(2);
+    assert(s_sent_count == 5);
+    assert(s_sent_key[2] == 0x06 && !s_sent_pressed[2]);
+    assert(s_sent_key[3] == 0xE0 && !s_sent_pressed[3]);
+    assert(s_sent_key[4] == 0x05 && s_sent_pressed[4]); // b
+    run_macro(2);
+    run_macro(1);
+    assert(s_sent_count == 4 && s_sent_key[0] == 0xE0 && s_sent_pressed[0]);
+    assert(s_sent_key[3] == 0xE0 && !s_sent_pressed[3]);
+    const uint8_t up_gui[] = {1, 3, 0xE3, 0};
+    set_macros(up_gui, sizeof up_gui);
+    run_macro(0);
+    assert(s_sent_count == 1 && s_sent_key[0] == 0xE3 && !s_sent_pressed[0]);
 }
 
 int main(void) {

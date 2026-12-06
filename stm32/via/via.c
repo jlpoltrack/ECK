@@ -610,10 +610,12 @@ static uint8_t s_uop_count = 0;
 #define MACRO_HOLDS 8
 static struct {
     uint32_t key, sent; // as the macro names it; as pressed (Grave Escape resolves at the Down)
+    bool running;       // made by the macro still playing: released if another macro cuts it short
+    bool virt;          // a Vial 16-bit Down, pressed through keyboard_process_virtual
 } s_macro_holds[MACRO_HOLDS];
 
 // A macro Down: true to send the press of sent (false when key is held already or no slot is free)
-static bool macro_hold_down(uint32_t key, uint32_t sent) {
+static bool macro_hold_down(uint32_t key, uint32_t sent, bool virt) {
     if (!key) return false; // 0 marks a free slot
     int free_slot = -1;
     for (int i = 0; i < MACRO_HOLDS; i++) {
@@ -623,7 +625,26 @@ static bool macro_hold_down(uint32_t key, uint32_t sent) {
     if (free_slot < 0) return false;
     s_macro_holds[free_slot].key = key;
     s_macro_holds[free_slot].sent = sent;
+    s_macro_holds[free_slot].running = true;
+    s_macro_holds[free_slot].virt = virt;
     return true;
+}
+
+// The playing macro ended: its holds stay (a Down whose Up is in another macro); cut short: released
+static void macro_holds_end(bool release) {
+    for (int i = 0; i < MACRO_HOLDS; i++) {
+        if (!s_macro_holds[i].key || !s_macro_holds[i].running) continue;
+        s_macro_holds[i].running = false;
+        if (!release) continue;
+        s_macro_holds[i].key = 0;
+#ifdef VIAL_ENABLE
+        if (s_macro_holds[i].virt) {
+            keyboard_process_virtual(VIAL_SLOT_MACRO, s_macro_holds[i].sent, false);
+            continue;
+        }
+#endif
+        send_event((uint16_t)s_macro_holds[i].sent, false);
+    }
 }
 
 // A macro Up: the key to release, or 0 when no macro Down holds it
@@ -726,7 +747,7 @@ TickType_t via_macro_check_timeouts(TickType_t now) {
                 if (action == 1) {
                     queue_tap_key(kc);
                 } else if (action == 2) {
-                    if (macro_hold_down(kc, kc)) send_event(kc, true);
+                    if (macro_hold_down(kc, kc, false)) send_event(kc, true);
                 } else if (macro_hold_up(kc)) {
                     send_event(kc, false);
                 }
@@ -754,7 +775,7 @@ TickType_t via_macro_check_timeouts(TickType_t now) {
                     if (keyboard_process_virtual(VIAL_SLOT_MACRO, key, true))
                         keyboard_process_virtual(VIAL_SLOT_MACRO, key, false);
                 } else if (action == 6) {
-                    if (macro_hold_down(named, key) && !keyboard_process_virtual(VIAL_SLOT_MACRO, key, true))
+                    if (macro_hold_down(named, key, true) && !keyboard_process_virtual(VIAL_SLOT_MACRO, key, true))
                         (void)macro_hold_up(named); // dropped (nested too deep): nothing to hold
                 } else if ((key = macro_hold_up(named)) != 0) {
                     keyboard_process_virtual(VIAL_SLOT_MACRO, key, false);
@@ -787,6 +808,7 @@ TickType_t via_macro_check_timeouts(TickType_t now) {
     }
 
     s_macro_offset = end;
+    macro_holds_end(false);
     return portMAX_DELAY;
 }
 
@@ -796,6 +818,7 @@ void via_macro_send(uint8_t id) {
     }
 
     // A new macro cuts the queue short: send the releases whose press already went out
+    bool cut = via_macro_has_active();
     for (uint8_t i = s_uop_head; i < s_uop_count; i++) {
         if (s_uops[i].pressed) continue;
         bool press_unsent = false;
@@ -806,6 +829,7 @@ void via_macro_send(uint8_t id) {
     s_uop_head = 0;
     s_uop_count = 0;
     s_macro_deadline = 0;
+    macro_holds_end(cut); // and its Downs, whose Ups won't run
 
     uint16_t offset = 0;
     const uint16_t end = DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE;
