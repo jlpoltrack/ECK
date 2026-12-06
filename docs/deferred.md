@@ -36,11 +36,9 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 
 ## Upstream reviews (aroum/dmk)
 
-The owner's server reviews new DMK commits daily against ECK; the `upstream-review` skill reads only the reports after
-the date below.
-
-**Reports taken in through: 2026-11-28.** The next review starts at `3a9e50b0437f88bbf4ebae7d1c1fe358dbcc952f`. Both
-reports so far found nothing to port. Kept for later:
+The owner's server reviews new DMK commits daily against ECK and opens one PR per day with new commits, its review kept
+as `docs/upstream/<date>-dmk.md`: merging takes it in, closing drops it. A review's Deferred items stay in its file.
+Kept for later from the reports before the PRs (2026-11-25 and 2026-11-28, both with nothing to port):
 
 - **Calibration request slot** (DMK `cal_request.h`, 2026-11-25 report): not needed while calibration start and finish
   pause the scheduler, the matrix task outranks the USB task and the scan never blocks mid-scan; revisit if any changes.
