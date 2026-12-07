@@ -47,12 +47,12 @@ Both CRCs: reflected polynomial `0x8408`, initial `0xFFFF`, no final XOR.
 
 ## Flash and RAM usage
 
-Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.10.2 (2026-12-07, unchanged from v0.10.1; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
+Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.10.3 (2026-12-07; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
 
 | Variant | Bank 2 image | RAM at link time |
 | --- | --- | --- |
-| Hybrid | 54,152 bytes (82.6 %) | 16,080 bytes (78.5 %) |
-| Classic, Type-S | 42,948 bytes (65.5 %) | 14,776 bytes (72.1 %) |
+| Hybrid | 54,136 bytes (82.6 %) | 16,080 bytes (78.5 %) |
+| Classic, Type-S | 42,932 bytes (65.5 %) | 14,776 bytes (72.1 %) |
 | Realforce R3S | 43,536 bytes (66.4 %) | 17,560 bytes (85.7 %) |
 
 RAM is the static layout (RAM code, `.data`, `.bss` with all task stacks; FreeRTOS has no heap) plus the 1 KB reserved for the interrupt stack (static worst case ~720 B, [bench.md](bench.md#stack-sizes)). That stack grows down from the top of RAM into everything unused (3 KB+ more); task stacks are fixed arrays in `.bss`, sized from `tools/stack_depth.py` worst cases.

@@ -158,7 +158,7 @@ A key press changes the coupling between a row strobe and the column's sense lin
 
 1. Rows deselected (high), op-amp on; on batteries the ADC is enabled for the scan only. After 20 µs for the op-amp, each mux half (columns 0-7, then 8-14, 50 µs settle between) is read with interrupts off, since readings depend on the timing between keys.
 2. Per column: select the mux and set the address.
-3. Per row: wait 2 µs, pulse discharge 2 µs, drive the row low, wait 3 µs, convert PA1 (12 bit, shortest sample time, one conversion), deselect.
+3. Per row: wait 2 µs, pulse discharge 2 µs, drive the row low, wait 2 µs (3 before v0.10.3; [bench](bench.md)), convert PA1 (12 bit, shortest sample time, one conversion), deselect.
 4. Compare with thresholds (factory threshold with a 50-count release margin by default; otherwise the calibrated range, hysteresis 10 %).
 5. Op-amp off; on batteries the ADC and its regulator off.
 
@@ -170,7 +170,7 @@ PC14 stays high while the keyboard is on.
 | During an nRF52 or Bluetooth update | 50 Hz | `ec_settings.c` |
 | Idle stage | 50 Hz, STOP between scans, after 5 s without key changes (batteries, Bluetooth) | `matrix.c` |
 | USB sleep | 50 Hz without STOP while the host has suspended USB (USB output; every model); full rate again on resume | `matrix.c`, `ec_settings.c` |
-| Rest / press levels | Rest 25-690 counts; factory press thresholds 1560-2190 | measured |
+| Rest / press levels | Rest 25-690 counts (v0.7.x, 3 µs row settle; ~20 lower at 2 µs); factory press thresholds 1560-2190 | measured |
 
 ## 5. Power
 

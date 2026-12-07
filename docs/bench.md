@@ -21,8 +21,8 @@ How the owner's bench keyboards are flashed and checked over USB, and the refere
 
 | Command | Checks | Baseline |
 | --- | --- | --- |
-| `tools/bench/key_depth.py scantime 5` | longest interrupts-off half; longest whole scan and missed 1 kHz slots also need `ECK_SCAN_DIAGNOSTICS` | 389 µs half, ~873 µs whole scan (1 kHz, USB; v0.7.1, was 408/910) |
-| `key_depth.py noise 8` | rest noise | median p-p 14-15.5 counts (2026-11-23: v0.7.0 14.0, v0.7.2 15.0-15.5 same day; was 12-13). A key's range is ~2300 counts, so 1 count is ~0.002 mm on the 4 mm scale (0.1 mm setting step ~57 counts) |
+| `tools/bench/key_depth.py scantime 5` | longest interrupts-off half; longest whole scan and missed 1 kHz slots also need `ECK_SCAN_DIAGNOSTICS` | 362 µs half, ~806 µs whole scan (1 kHz, USB; v0.10.3's 2 µs row settle, was 389/856-874) |
+| `key_depth.py noise 8` | rest noise | median p-p 13.5-14 counts (v0.10.3; 16 with the 3 µs row settle the same day, 14-15.5 at v0.7.2). A key's range is ~2300 counts, so 1 count is ~0.002 mm on the 4 mm scale (0.1 mm setting step ~57 counts) |
 | `key_depth.py cal` | per-key rest readings (average several runs) | |
 | `tools/bench/eeprom_save_test.py` | settings, Vial and keymap writers persist across resets | |
 | `tools/bench/via_keymap_check.py` | VIA keycode round trips and keymap reset; restores the keymap | |
@@ -43,6 +43,8 @@ Interrupt stack (`_Min_Stack_Size`, 1 KB since 2026-11-21, was 2 KB): static wor
 ## Scan speed and key readings
 
 Post-read work overruns the 2 µs settle window, so scan code speed moves rest levels. Example: trimming the per-key scan work (435 -> 407 µs) lowered rest readings ~16 counts with noise unchanged. `-O2` globally was evaluated (2026-11-16) and isn't worth it; the hot functions already carry `optimize("O2")` in RAM. ADC 4x oversampling cut rest noise only 2% (sd 2.81 to 2.76 counts) but raised rest readings ~31 counts (2026-11-19, why it was removed).
+
+Row settle (row strobe low until the ADC samples, `HHKB_ROW_SETTLE_US`) 3 → 2 µs (v0.10.3, from DMK 86fba293; ANSI Hybrid, 2026-12-07, two alternated runs each): whole scan 856-874 → 806 µs, noise median p-p 16 → 13.5-14 (worst key 41 → 25, mean per-key sd 3.3 → 2.7), rest -20 counts. Pressing 20 keys fully (medians of per-key changes): rest -21, full press -57 (all lower, 6-106), travel -33 (-1.4 %). The bench Hybrid runs custom calibration; for factory thresholds (inferred, not typed on) that is ~0.05-0.1 mm deeper actuation, ~0.15 mm on the worst key. The full press clears the thresholds by 250+ counts.
 
 ## nRF52 without pairing
 

@@ -20,7 +20,9 @@
 #endif
 
 #ifndef BOARD_TYPICAL_TRAVEL
-#define BOARD_TYPICAL_TRAVEL 2370U /* rest to full press without calibration (HHKB) */
+/* HHKB: factory rest to full press without calibration; ECK reads ~250 below PFU's rest, so the
+ * weakest key reaches ~84% (2370 left it under the 75% default at the 2 us row settle, v0.10.3) */
+#define BOARD_TYPICAL_TRAVEL 2100U
 #endif
 #define TOPRE_TYPICAL_TRAVEL_COUNTS BOARD_TYPICAL_TRAVEL
 #ifndef BOARD_SCAN_RATE
@@ -341,7 +343,8 @@ void eck_calibration_load(void) {
     for (uint8_t col = 0; col < MATRIX_COLS; col++) {
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
             uint16_t b = cal->baseline[col][row], p = cal->peak[col][row];
-            s_cal_baseline[col][row] = (custom && b >= 100 && b <= 2000) ? b : get_default_baseline(col, row);
+            // Any non-zero rest: calibrated rest levels go as low as ~20 counts (2 us row settle)
+            s_cal_baseline[col][row] = (custom && b != 0 && b <= 2000) ? b : get_default_baseline(col, row);
             s_cal_peak[col][row] = (custom && p > s_cal_baseline[col][row] + RT_MIN_RANGE && p <= 4095)
                                        ? p : get_default_peak(col, row);
         }

@@ -1,6 +1,6 @@
 # Open items
 
-Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.10.2).
+Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.10.3).
 
 ## Planned work
 
@@ -11,6 +11,7 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 
 ## Checks that need hands, a browser or other hardware
 
+- **JIS at 1000 Hz** (v0.10.3): the 2 µs row settle should bring the JIS scan to ~960 µs (1032 at v0.10.2). Needs a JIS user's `scantime`/`noise`/`cal` on a v0.10.3 bench build; raise `BOARD_SCAN_RATE` for JIS only if the whole scan is clearly under 1 ms with no missed slots.
 - **Web flasher first install.** Everything else passed on the owner's Hybrid (2026-11-17). Installing over PFU firmware needs a keyboard on stock firmware.
 - **Web flasher R3S tab in Chrome.** Its `eck.js` flows passed on the owner's R3S from Node (`tools/web_bench/bench.mjs`, 2026-11-20); the page's buttons, device dialogs and Recover firmware haven't been run in a browser.
 - **usevia.app in VIA mode:** the HHKB Settings menu shows, including Reset all settings (`settings_reset_check.py` passes over USB, with the storage check since 2026-12-06), and the R3S's indicator colour and brightness. Without the browser, VIA's definition parser (`@the-via/reader`, npm) could check the `via.json` files; installing it needs the owner's permission.

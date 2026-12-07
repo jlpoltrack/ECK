@@ -36,7 +36,7 @@ User steps: [Hybrid updates](hybrid-update.md). Round trip ECK → stock (both c
 
 ## Key sensing (measured 2026-11-15 with `key_depth.py`)
 
-- Rest readings 40-520 counts, full press ~2700. PFU's factory press thresholds sit at 1660-2130, about 60-75 % of the swing. ECK's generic uncalibrated scale fits this sensor badly, so factory thresholds are the default.
+- Rest readings 40-520 counts, full press ~2700. PFU's factory press thresholds sit at 1660-2130, about 60-75 % of the swing. ECK's generic uncalibrated scale fits this sensor badly, so factory thresholds are the default. With Rapid Trigger or custom calibration on before calibrating, a key's range is PFU's factory rest + 2100 counts (`BOARD_TYPICAL_TRAVEL`; 2370 before v0.10.3 left some keys short of the 75 % default actuation, since ECK reads ~250 below PFU's rest). A calibrated rest level of any non-zero value is kept (before v0.10.3, under 100 was dropped for the factory one).
 - **Interrupts during the scan caused the noise.** Each reading depends on the timing since the previous key, so an interrupt inside a scan skewed readings by up to ~200 counts. Holding interrupts off per scan half took spikes from ~5 per 1000 readings to none and typical spread from ~10 to 2.4 counts, and stopped 1000 Hz chattering. Ruled out: the nRF52 radio, its DC/DC, the boost converter.
 - The first key read (Left Shift) needs the op-amp to settle after power-up each scan: a 20 µs wait (`HHKB_OPAMP_SETTLE_US`) took its spread from ~65 to 3 and fixed erratic presses.
 - Calibration averages 16 scans for the rest level and needs 600 counts of travel per key (one scan and 150 counts let noise pass as a press range).

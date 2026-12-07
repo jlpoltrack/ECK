@@ -11,6 +11,9 @@
 #ifndef HHKB_OPAMP_SETTLE_US
 #define HHKB_OPAMP_SETTLE_US 20U
 #endif
+#ifndef HHKB_ROW_SETTLE_US
+#define HHKB_ROW_SETTLE_US 2U // row strobe on until the ADC samples; 3 read noisier (docs/bench.md)
+#endif
 #ifndef HHKB_MUX_SETTLE_US
 #define HHKB_MUX_SETTLE_US 50U // after the second mux half switches on (c8r0)
 #endif
@@ -250,7 +253,7 @@ bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
 
             // Drive row strobe active (LOW)
             GPIOB->BRR = row_pins[row];
-            scan_delay_us(3);
+            scan_delay_us(HHKB_ROW_SETTLE_US);
 
             uint16_t val = adc_read_sample();
             GPIOB->BSRR = row_pins[row];
