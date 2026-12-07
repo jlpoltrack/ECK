@@ -43,7 +43,7 @@ Reason: renaming orphans data in keyboards' EEPROM or breaks tool matching.
 - Assembled keyboard, no SWD or PPK2; the owner types on it. Flash and measure over USB without asking; never ask for keypresses (if truly needed, run the recorder ~40 s and tell the owner to start right away). Tools needing SWD (case open): ask first.
 - Wrap USB/probe commands in `timeout`; check long commands within 30 s. After any flash, confirm the keyboard is back on USB.
 - Back up before risky flashes (EEPROM layout, storage code): `hybrid_update.py backup backups/<name>/`.
-- **Before tagging a release, run `tools/bench/release_check.py --perf --nrf`** (~3 min); first tell the owner not to use the keyboard and wait for their go. Reason: typing skews measurements and failed the EEPROM check once (2026-11-17).
+- **Before tagging a release, run `tools/bench/release_check.py --perf --nrf`** (~3 min); first tell the owner not to use the keyboard and to switch the Hybrid to USB (Fn+Ctrl+0), wait for their go, and afterwards remind them to switch back (Fn+Ctrl+1). Reason: typing skews measurements and failed the EEPROM check once (2026-11-17); the Mac needed re-pairing on slot 1 after a run of flashes (2026-12-06), so the check keeps Bluetooth out of it.
 - Tell the owner before tests that light LEDs (`--recovery`).
 - **Never commit raw EEPROM dumps or print the macro area**: the owner's macro may be a password. Use `tools/scrub_eeprom_fixture.py`; report only address ranges.
 - Bench scripts close their HID handle before running another tool that opens the keyboard, or it fails.

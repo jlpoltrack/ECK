@@ -47,7 +47,7 @@ Both CRCs: reflected polynomial `0x8408`, initial `0xFFFF`, no final XOR.
 
 ## Flash and RAM usage
 
-Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.10.1 (2026-12-06; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
+Bank 2 holds 65,536 bytes; the STM32L072 has 20,480 bytes of RAM. At v0.10.2 (2026-12-07, unchanged from v0.10.1; Vial adds ~6.3 KB and 1,544 bytes to each: [Vial](vial.md#size)):
 
 | Variant | Bank 2 image | RAM at link time |
 | --- | --- | --- |

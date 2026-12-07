@@ -1,6 +1,6 @@
 # Open items
 
-Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.10.1).
+Everything not done yet, by what it waits on. Delete an item when it's done. Reviewed for every release (up to v0.10.2).
 
 ## Planned work
 
@@ -23,7 +23,7 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 - **Reset all settings on the R3S** (v0.10.1): shared code, run on the Hybrid only; `settings_reset_check.py` is Hybrid-only (it restores with `hybrid_update.py restore-eeprom`).
 - **Empty battery while on** (v0.7.4): the 60 s shutdown at level 3 is host-tested only; checking it needs a supply lowered below ~1.94 V at the battery terminals, without USB.
 - **Web flasher JIS** (v0.7.2): the JIS detection and layout check are host-tested (`web/eck.test.mjs`); a JIS keyboard has never run it (issue #2 installed with the Python tools).
-- **Hybrid JIS, after the first run** ([issue #2](https://github.com/jlpoltrack/ECK/issues/2) covered keys, Bluetooth and VIA): rest and noise levels with the fifth row (`ECK_PRODUCT=JIS key_depth.py`), battery life and sleep. Classic Type-S JIS: never run.
+- **Hybrid JIS, after the first run** ([issue #2](https://github.com/jlpoltrack/ECK/issues/2) covered keys, Bluetooth and VIA; [PR #8](https://github.com/jlpoltrack/ECK/pull/8) scan time and noise): battery life and sleep; live rest readings against the ANSI Hybrid's. Classic Type-S JIS: never run.
 
 ## Hardware unknowns
 
@@ -45,6 +45,6 @@ Kept for later from the reports before the PRs (2026-11-25 and 2026-11-28, both 
 - **Calibration request slot** (DMK `cal_request.h`, 2026-11-25 report): not needed while calibration start and finish
   pause the scheduler, the matrix task outranks the USB task and the scan never blocks mid-scan; revisit if any changes.
 - **CI check that `stm32/via/via_jis.json` matches `tools/make_jis_via_json.py`** (2026-11-28 report): regenerate, then
-  `git diff --exit-code`. Low priority while JIS is compile-only.
+  `git diff --exit-code`. Low priority while `via.json` changes rarely.
 - **JIS bottom row in VIA:** DMK draws a 2.5u Space with 0.25u gaps, ECK a 3u Space; neither is measured on a real JIS
   board.
