@@ -37,5 +37,26 @@ int main(void) {
     assert(writable(bytes));
     set_magic(bytes, 0x484b4345);
     assert(writable(bytes));
+
+    /* What Reset all settings left up to v0.10.0: no magic, the rest of the record in place. */
+    memset(bytes, 0, sizeof bytes);
+    bytes[4] = 2;
+    bytes[5] = 0x05;
+    bytes[6] = 0xa7;
+    bytes[7] = 0xe5;
+    bytes[8] = 0x8c;
+    assert(!writable(bytes)); /* the region guard alone refuses it */
+    assert(eck_settings_reset_record(bytes, 2, true));
+    assert(!eck_settings_reset_record(bytes, 2, false)); /* CRC wrong: foreign data */
+    bytes[4] = 3;
+    assert(!eck_settings_reset_record(bytes, 2, true)); /* unknown version */
+    bytes[4] = 0;
+    assert(!eck_settings_reset_record(bytes, 2, true));
+    bytes[4] = 1;
+    assert(eck_settings_reset_record(bytes, 2, true));
+    bytes[3] = 1;
+    assert(!eck_settings_reset_record(bytes, 2, true)); /* any magic byte set: not a reset record */
+    set_magic(bytes, 0x484b4345);
+    assert(!eck_settings_reset_record(bytes, 2, true));
     return 0;
 }

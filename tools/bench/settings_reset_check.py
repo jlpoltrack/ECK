@@ -2,8 +2,9 @@
 """Check VIA's Reset all settings (IDs 32 arm, 33 reset) over USB, then restore the EEPROM.
 
 Reads the settings, checks the button does nothing unarmed, arms and resets, waits for the
-restart, checks the defaults loaded and the keymap is unchanged, then writes BACKUP/eeprom.bin
-back (hybrid_update.py restore-eeprom) and checks the settings are as before. No key presses.
+restart, checks the defaults loaded, the keymap is unchanged and settings storage still reads
+Writable (so later saves keep), then writes BACKUP/eeprom.bin back (hybrid_update.py
+restore-eeprom) and checks the settings are as before. No key presses.
 Run: uv run --with hidapi python3 tools/bench/settings_reset_check.py BACKUP_DIR
 (BACKUP_DIR from hybrid_update.py backup, taken just before.)
 """
@@ -21,6 +22,7 @@ GET, SET = 0x08, 0x07
 SETTINGS = {1: ("actuation", 30), 3: ("rapid trigger", 0), 9: ("LED 0", 5), 10: ("LED 1", 0),
             14: ("tapping term", 22), 17: ("quick tap", 15)}
 ARM, RESET = 32, 33
+STORAGE = 12  # settings storage status text
 
 
 def read_settings(h):
@@ -65,8 +67,10 @@ def main():
         sys.exit("FAIL: still armed after the restart")
     if keymap_head(h) != keys:
         sys.exit("FAIL: the keymap changed")
+    # v0.6.0-v0.10.0 left the record unwritable here (issue #12); fail after the restore unsticks it
+    storage = bytes(via(h, [GET, 0, STORAGE], 4)[3:32]).split(b"\0")[0].decode(errors="replace")
     h.close()  # hybrid_update.py opens the keyboard itself
-    print("defaults loaded, keymap kept; restoring the EEPROM backup")
+    print(f"defaults loaded, keymap kept, storage {storage!r}; restoring the EEPROM backup")
     r = subprocess.run(["uv", "run", "-q", "--with", "hidapi", "python3", os.path.join(ROOT, "tools/hybrid_update.py"),
                         "restore-eeprom", os.path.join(backup, "eeprom.bin")], capture_output=True, text=True, timeout=180)
     if r.returncode:
@@ -76,7 +80,10 @@ def main():
     h.close()
     if restored != before:
         sys.exit(f"FAIL: settings after the restore differ: {restored}")
-    print("settings restored\nPASS")
+    print("settings restored")
+    if storage != "Writable":
+        sys.exit(f"FAIL: settings storage read {storage!r} after the reset: later saves would be lost")
+    print("PASS")
 
 
 if __name__ == "__main__":

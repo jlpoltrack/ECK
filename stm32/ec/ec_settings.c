@@ -143,6 +143,10 @@ static uint16_t compute_crc16(const uint8_t *data, size_t len) {
     return crc;
 }
 
+static bool record_crc_ok(const volatile eck_eeprom_cal_t *cal) {
+    return cal->crc16 == compute_crc16((const uint8_t *)&cal->baseline, sizeof(*cal) - offsetof(eck_eeprom_cal_t, baseline));
+}
+
 static uint16_t get_factory_baseline(uint8_t col, uint8_t row) {
 #ifndef EEPROM_FACTORY_BASELINE_ADDR /* no factory sensor data on this board */
     (void)col;
@@ -169,6 +173,10 @@ static uint16_t get_default_peak(uint8_t col, uint8_t row) {
 
 #define WORD_ALIGNED_SIZE(n) (((n) + 3U) & ~3U)
 bool eck_settings_storage_writable(void) {
+    const volatile eck_eeprom_cal_t *cal = (const volatile eck_eeprom_cal_t *)USER_EEPROM_ADDR;
+    if (cal->magic == 0 &&
+        eck_settings_reset_record((volatile const uint8_t *)cal, USER_EEPROM_VERSION, record_crc_ok(cal)))
+        return true;
     return eck_settings_region_writable((volatile const uint8_t *)USER_EEPROM_ADDR,
         sizeof(eck_eeprom_cal_t), offsetof(eck_eeprom_cal_t, rt),
         WORD_ALIGNED_SIZE(offsetof(eck_eeprom_cal_t, scan_rate)),
@@ -213,10 +221,9 @@ void eck_calibration_save_to_eeprom(void) {
     cal.crc16 = compute_crc16((const uint8_t *)&cal.baseline, sizeof(cal) - offsetof(eck_eeprom_cal_t, baseline));
 
     volatile uint32_t *dst = (volatile uint32_t *)USER_EEPROM_ADDR;
-    // Magic word last: a save cut short leaves no record that looks valid.
-    const size_t words = sizeof(eck_eeprom_cal_t) / 4;
-    for (size_t n = 1; n <= words; n++) {
-        size_t i = n % words;
+    // Magic word first: a save cut short leaves ECK's magic and a failing CRC, so defaults
+    // load and the guard still lets the next save in (magic last could strand a blank area).
+    for (size_t i = 0; i < sizeof(eck_eeprom_cal_t) / 4; i++) {
         uint32_t w; // memcpy, not a uint32_t* cast: strict aliasing let GCC drop the byte-field stores
         memcpy(&w, (const uint8_t *)&cal + 4 * i, sizeof(w));
         if (dst[i] != w) {
@@ -283,8 +290,7 @@ void eck_calibration_load(void) {
     bool stored = false;
 
     // A bad CRC (e.g. power lost mid-save) falls through to the defaults below.
-    if (cal->magic == USER_EEPROM_MAGIC && cal->crc16 == compute_crc16((const uint8_t *)&cal->baseline,
-                                                     sizeof(*cal) - offsetof(eck_eeprom_cal_t, baseline))) {
+    if (cal->magic == USER_EEPROM_MAGIC && record_crc_ok(cal)) {
         if (cal->tapping_term_10ms >= 5 && cal->tapping_term_10ms <= 50) s_tapping_term_10ms = cal->tapping_term_10ms;
         if (cal->quick_tap_10ms <= 50) s_quick_tap_10ms = cal->quick_tap_10ms;
         s_permissive_hold = (cal->flags & 1) != 0;
@@ -362,7 +368,15 @@ bool eck_settings_reset_request(void) {
 }
 
 static void settings_reset(void) {
-    eeprom_write_word((volatile uint32_t *)USER_EEPROM_ADDR, 0); /* no magic: defaults at start-up */
+    volatile uint32_t *rec = (volatile uint32_t *)USER_EEPROM_ADDR;
+    /* v0.10.0 cleared only the magic, stranding the rest. Stamp a missing magic, clear the body, then the
+     * magic if all cleared: cut short, ECK's magic and a failing CRC load defaults and stay writable. */
+    if (rec[0] == 0) (void)eeprom_write_word(&rec[0], USER_EEPROM_MAGIC);
+    bool cleared = true;
+    for (size_t i = sizeof(eck_eeprom_cal_t) / 4; i-- > 1;) {
+        if (!eeprom_write_word(&rec[i], 0) && !eeprom_write_word(&rec[i], 0)) cleared = false; /* one retry */
+    }
+    if (cleared) (void)eeprom_write_word(&rec[0], 0);
     platform_system_reset();
 }
 

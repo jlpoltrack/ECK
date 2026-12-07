@@ -30,4 +30,12 @@ static inline bool eck_settings_region_writable(volatile const uint8_t *bytes,
     }
     return true;
 }
+
+/* Reset all settings up to v0.10.0 cleared only the magic. What it left is still ECK's:
+ * no magic, a known version in byte 4, a body whose CRC holds (crc_ok, from the caller). */
+static inline bool eck_settings_reset_record(volatile const uint8_t *bytes,
+                                             uint8_t max_version, bool crc_ok) {
+    return (bytes[0] | bytes[1] | bytes[2] | bytes[3]) == 0 &&
+           bytes[4] >= 1 && bytes[4] <= max_version && crc_ok;
+}
 #endif

@@ -3,6 +3,8 @@
 term and one layer-3 key at once (three writers), checks they survive a reset, then restores them and
 checks the settings (except calibration), the Vial record and the Bluetooth word match the start.
 Prints only changed address ranges, never contents (the macro area may hold a password).
+Needs a saved settings record: on a blank area (e.g. right after Reset all settings) the first save
+creates the header, which then reads as changed.
 Run: uv run --with hidapi python3 tools/bench/eeprom_save_test.py
 """
 import os

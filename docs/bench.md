@@ -26,7 +26,7 @@ How the owner's bench keyboards are flashed and checked over USB, and the refere
 | `key_depth.py cal` | per-key rest readings (average several runs) | |
 | `tools/bench/eeprom_save_test.py` | settings, Vial and keymap writers persist across resets | |
 | `tools/bench/via_keymap_check.py` | VIA keycode round trips and keymap reset; restores the keymap | |
-| `tools/bench/settings_reset_check.py BACKUP_DIR` | VIA Reset all settings, then restores that backup's EEPROM (back up just before) | |
+| `tools/bench/settings_reset_check.py BACKUP_DIR` | VIA Reset all settings and storage still Writable after it, then restores that backup's EEPROM (back up just before) | |
 | `key_depth.py stacks [SEC]` | each task stack's and the interrupt stack's peak use since reset | below |
 | `tools/bench/ble_raw_check.py --cold 12` | VIA over Bluetooth (Hybrid, needs the Mac's Bluetooth link): round trips, then first requests after a pause | median 30 ms; first 85-387 ms on the Mac (latency 22 x 15 ms), Vial allows 500 (2026-11-26) |
 
