@@ -51,10 +51,10 @@ A key, modifier or momentary layer stays down until the last key holding it is r
 
 ## Calibration
 
-1. Turn on **Use custom calibration** with all keys released.
+1. Release all keys.
 2. Click **Start calibration** (records rest levels).
 3. Fully press every key you want calibrated. To see which are done, open VIA's **Key Tester** with **Test Matrix** on; calibration keeps running across tabs.
-4. Click **Finish and save** (only keys with a valid range are updated).
+4. Click **Finish and save** (only keys with a valid range are updated; this also turns on **Use custom calibration**).
 
 From **Start calibration** until **Finish and save** the keyboard types nothing: presses show only in the Key Tester. Calibration needs USB (not Bluetooth): it is cancelled, keeping the previous one, if USB disconnects, after 10 minutes, or at a restart. Outside calibration a key's range never changes, so recalibrate after changing domes, rings or travel, and after updating to v0.10.3 from an older version if you use custom calibration (its shorter scan reads a full press ~2-5 % short of the stored one, so a 3.8-4.0 mm actuation point may not be reached; recalibrating also restores keys whose rest level an older version replaced).
 
