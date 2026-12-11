@@ -190,7 +190,7 @@ void dip_modes_early_init(void) {
     (void)sw2;
     s_dip_mode = sw1 ? MODE_MAC : MODE_WIN; /* JIS: no HHK mode */
 #else
-    s_dip_mode = (sw1 && !sw2) ? MODE_WIN : (!sw1 && sw2) ? MODE_MAC : MODE_HHK;
+    s_dip_mode = (sw1 == sw2) ? MODE_HHK : sw1 ? MODE_WIN : MODE_MAC;
 #endif
     s_mode = s_dip_mode;
 }

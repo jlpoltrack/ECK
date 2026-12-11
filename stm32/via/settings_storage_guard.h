@@ -20,7 +20,7 @@ static inline bool eck_settings_region_writable(volatile const uint8_t *bytes,
     case 0x484b4341U: owned = old_a_size; break;
     case 0x484b4342U: owned = old_b_size; break;
     case 0x484b4343U: owned = old_c_size; break;
-    case 0x484b4344U: owned = current_size; break;
+    case 0x484b4344U:
     case 0x484b4345U: owned = current_size; break;
     default: return false;
     }

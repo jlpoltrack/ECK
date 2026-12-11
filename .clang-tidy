@@ -1,0 +1,16 @@
+# tools/static_analysis.py runs this on ECK's own STM32 sources (CI too).
+# Off: signed-bitwise (register shift macros), FixedAddressDereference (register and flash access),
+# Annex K buffer advice (memcpy/strncpy), swappable parameters and identifier style.
+Checks: >-
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  -bugprone-signed-bitwise,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-reserved-identifier,
+  -bugprone-assignment-in-if-condition,
+  -clang-analyzer-optin.core.FixedAddressDereference,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(stm32|common)/.*'
+ExcludeHeaderFilterRegex: '.*/(vendor|freertos_port)/.*'

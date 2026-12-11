@@ -371,7 +371,7 @@ void via_process_packet(uint8_t const *request, uint8_t *response) {
                         value |= (1UL << c);
                     }
                 }
-                for (int8_t b = (int8_t)col_bytes - 1; b >= 0; b--) {
+                for (int8_t b = (int8_t)(col_bytes - 1); b >= 0; b--) {
                     if (idx < 32) {
                         response[idx++] = (uint8_t)((value >> (b * 8)) & 0xFF);
                     }

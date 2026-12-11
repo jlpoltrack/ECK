@@ -142,12 +142,11 @@ static void qs_reset(void) {
 }
 
 /* ---- Dynamic entries: one table drives get/set for all four kinds ---- */
-// kc_words: leading 16-bit fields that are keycodes (checked by the firewall)
-static const struct { void *base; uint8_t size, count, kc_words; } tables[] = {
-    {vial_data.td, sizeof(vial_td_t), VIAL_TAP_DANCE_ENTRIES, 4},
-    {vial_data.combo, sizeof(vial_combo_t), VIAL_COMBO_ENTRIES, 5},
-    {vial_data.ko, sizeof(vial_ko_t), VIAL_KEY_OVERRIDE_ENTRIES, 2},
-    {vial_data.ar, sizeof(vial_ar_t), VIAL_ALT_REPEAT_KEY_ENTRIES, 2},
+static const struct { void *base; uint8_t size, count; } tables[] = {
+    {vial_data.td, sizeof(vial_td_t), VIAL_TAP_DANCE_ENTRIES},
+    {vial_data.combo, sizeof(vial_combo_t), VIAL_COMBO_ENTRIES},
+    {vial_data.ko, sizeof(vial_ko_t), VIAL_KEY_OVERRIDE_ENTRIES},
+    {vial_data.ar, sizeof(vial_ar_t), VIAL_ALT_REPEAT_KEY_ENTRIES},
 };
 
 static void dynamic_entry(uint8_t *msg) {

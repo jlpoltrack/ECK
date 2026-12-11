@@ -14,10 +14,7 @@ void pwr_batt_filter_init(pwr_batt_filter_t *f, uint8_t level) {
 }
 
 uint8_t pwr_batt_filter_update(pwr_batt_filter_t *f, uint8_t raw) {
-    if (raw >= f->latched) {
-        f->latched = raw;
-        f->better = 0;
-    } else if (++f->better > PWR_BATT_RECOVER_SAMPLES) {
+    if (raw >= f->latched || ++f->better > PWR_BATT_RECOVER_SAMPLES) {
         f->latched = raw;
         f->better = 0;
     }

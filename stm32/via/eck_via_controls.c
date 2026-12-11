@@ -78,7 +78,7 @@ bool eck_via_command(uint8_t const *request, uint8_t *response) {
 #ifdef HHKB_HYBRID
         hybrid_ble_conn_str((char *)&response[3], 28);
 #else
-        strcpy((char *)&response[3], "no Bluetooth");
+        strncpy((char *)&response[3], "no Bluetooth", 28);
 #endif
         return true;
     }
@@ -111,7 +111,7 @@ bool eck_via_command(uint8_t const *request, uint8_t *response) {
     if (request[0] == 0x08) {
         if (id == 12) {
             const char *status = eck_settings_storage_writable() ? "Writable" : "Occupied: not saved";
-            strcpy((char *)&response[3], status);
+            strncpy((char *)&response[3], status, 28);
         } else if (id == 28) {
 #ifndef FW_VERSION
 #define FW_VERSION "unknown"
@@ -128,7 +128,7 @@ bool eck_via_command(uint8_t const *request, uint8_t *response) {
             response[3] = eck_get_debug_flag(DEBUG_FLAG_CAL);
         } else if (id == 26) {
             eck_get_cal_status_str((char *)&response[3], 28);
-        } else if (id == 27) {
+        } else if (id == 27 || id == 7 || id == 8) {
             response[3] = 0;
         } else if (id == 20) {
             eck_get_debug_key_str((char *)&response[3], 28);
@@ -142,8 +142,6 @@ bool eck_via_command(uint8_t const *request, uint8_t *response) {
             response[3] = eck_calibration_enabled();
         } else if (id == 9 || id == 10) {
             response[3] = eck_get_led_mode(id - 9);
-        } else if (id == 7 || id == 8) {
-            response[3] = 0;
         } else {
             response[3] = eck_rt_get(id);
         }

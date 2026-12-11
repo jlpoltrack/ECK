@@ -245,9 +245,10 @@ __attribute__((noreturn)) static void enter_off(void) {
         if ((EXTI->PR & (1U << USB_PIN)) && usb_power()) NVIC_SystemReset();
         if (key_wake && hybrid_sleep_timer_fired()) {
             /* A new key must still be down in a second scan: one noisy reading does not wake. */
-            matrix_row_t before[MATRIX_ROWS], first[MATRIX_ROWS];
+            matrix_row_t before[MATRIX_ROWS];
             memcpy(before, keys, sizeof(before));
             if (key_wake_scan(keys)) {
+                matrix_row_t first[MATRIX_ROWS];
                 memcpy(first, keys, sizeof(first));
                 (void)key_wake_scan(keys);
                 for (uint8_t r = 0; r < MATRIX_ROWS; r++) {

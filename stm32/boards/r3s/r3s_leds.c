@@ -21,13 +21,13 @@ static volatile uint32_t s_colour[4]; /* colour lines per LED; 0 = off */
 
 /* 1 kHz: each period lights the next LED in its colour; the compare ends it (brightness). */
 void TIM21_IRQHandler(void) {
-    static uint8_t slot;
     uint32_t sr = TIM21->SR;
     TIM21->SR = ~sr;
     /* Slot end before slot start: the scan masks interrupts, so both can be pending together. */
     if (sr & TIM_SR_CC1IF) GPIOB->BRR = SELECT_ALL | COLOUR_ALL;
     if (sr & TIM_SR_UIF) {
-        slot = (uint8_t)((slot + 1U) & 3U);
+        static uint8_t slot;
+        slot =(uint8_t)((slot + 1U) & 3U);
         uint32_t on = s_colour[slot] ? k_select[slot] | s_colour[slot] : 0;
         GPIOB->BSRR = on | (((SELECT_ALL | COLOUR_ALL) & ~on) << 16);
     }

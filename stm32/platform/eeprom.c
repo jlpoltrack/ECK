@@ -105,6 +105,7 @@ bool eeprom_write_word(volatile uint32_t *dst, uint32_t value) {
         FLASH->SR = FLASH_ERRORS;
         *dst = value;
         while (FLASH->SR & FLASH_SR_BSY) {}
+        // cppcheck-suppress knownConditionTrueFalse ; volatile read-back verifies the EEPROM write
         ok = *dst == value;
     }
     relock();

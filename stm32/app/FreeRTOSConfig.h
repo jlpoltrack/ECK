@@ -48,7 +48,8 @@
 #define configUSE_TICKLESS_IDLE 2
 #define configEXPECTED_IDLE_TIME_BEFORE_SLEEP 3
 #ifndef __ASSEMBLER__
-void TICKLESS_SLEEP_HOOK(unsigned long expected_ticks);
+#include <stdint.h>
+void TICKLESS_SLEEP_HOOK(uint32_t expected_ticks);
 #endif
 #define portSUPPRESS_TICKS_AND_SLEEP(x) TICKLESS_SLEEP_HOOK(x)
 #else
