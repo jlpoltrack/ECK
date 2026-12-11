@@ -19,7 +19,7 @@ jobs:
         with:
           enable-cache: false # no uv.lock to key it on
       - name: Install host tools
-        run: sudo apt-get update && sudo apt-get install -y clang cmake zsh zip cppcheck
+        run: sudo apt-get update && sudo apt-get install -y clang cmake zsh zip
       # Arm GNU Toolchain 15.3.Rel2, the compiler the bench builds use, so releases match tested binaries.
       - name: Cache Arm GNU Toolchain
         uses: actions/cache@v6
@@ -78,6 +78,22 @@ jobs:
         run: ./build.sh r3s -c && test -f build/r3s/eck_r3s.rfb
       - name: Hybrid boot stub
         run: make -C stm32/boot
+      # cppcheck 2.22.0 as on the bench: Ubuntu's 2.13 reports false alarms 2.22 doesn't
+      - name: Cache cppcheck
+        uses: actions/cache@v6
+        with:
+          path: ~/cppcheck
+          key: cppcheck-2.22.0-ubuntu-24.04
+      - name: Build cppcheck
+        run: |
+          if [ ! -x ~/cppcheck/bin/cppcheck ]; then
+            git clone -q --depth 1 -b 2.22.0 https://github.com/danmar/cppcheck /tmp/cppcheck
+            cmake -S /tmp/cppcheck -B /tmp/cppcheck/build -DCMAKE_BUILD_TYPE=Release -DUSE_MATCHCOMPILER=ON \
+              -DCMAKE_INSTALL_PREFIX="$HOME/cppcheck" -DFILESDIR="$HOME/cppcheck/share/cppcheck"
+            cmake --build /tmp/cppcheck/build -j"$(nproc)" && cmake --install /tmp/cppcheck/build
+          fi
+          echo ~/cppcheck/bin >> "$GITHUB_PATH"
+          ~/cppcheck/bin/cppcheck --version
       # Every variant's compile database from the builds above; checks in .clang-tidy
       - name: Static analysis (cppcheck, clang-tidy)
         run: tools/static_analysis.py
