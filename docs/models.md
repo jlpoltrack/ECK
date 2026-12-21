@@ -33,3 +33,4 @@ Read from PFU's JIS images (`HHKB421_FW_JP_A904.hfb`, `HHKB820_FW_JP_A249.hfb`),
 
 - **HHKB Professional 2 and older:** different controller, no USB firmware update.
 - **HHKB Studio:** different hardware.
+- **Topre Realforce R4:** STM32L4 and an nRF52 module; not ported. What its stock firmware shows: [R4 hardware](r4-hardware.md).

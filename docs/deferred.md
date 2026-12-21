@@ -30,6 +30,7 @@ Everything not done yet, by what it waits on. Delete an item when it's done. Rev
 
 - **Hybrid:** what PA10 and PC9 connect to (stock never reads PA10 and holds PC9 low, so probably nothing that matters); [Hybrid hardware](hybrid-hardware.md#7-open-questions).
 - **R3S:** the roles of PC5/PC11/PA1, a meter check of the SWD pads (marked from the owner's photo in [R3S hardware](r3s-hardware.md)), and the meaning of Topre's `0x600-0x6FF` EEPROM records (stock copies EEPROM `0x000-0xBFF` into RAM structures at start-up; the rest is mapped in [R3S hardware](r3s-hardware.md)).
+- **R4 (not ported, no hardware):** Topre's updater checks, ST's ROM DFU reachability, nRF52 lock state and report map, several pin roles, scan timing; [R4 hardware](r4-hardware.md#open-questions).
 
 ## Not planned
 
