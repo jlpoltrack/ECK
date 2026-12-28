@@ -89,15 +89,15 @@ Layout table `0x0801E0FC` (`model_id = 3`) maps `index = col * 8 + row` to IBM k
 
 ## EEPROM map (`0x08080000–0x080817FF`)
 
-Stock A0.17 uses:
-- `0x000–0x09F` (blocks `0..4`): model ID (`R3HD11`), serial/config headers, APC base tables.
-- `0x5A0–0xBFF` (blocks `0x2D..0x5F`): stock APC per-key scenes, LED settings, and keymaps.
-- `0x17C0–0x17FF`: BT slot log (`0x17C0–0x17DF`), Bank 2 CRC-16 tag (`0x17E0`), updater/init flags (`0x17E2–0x17E8`).
+Verified from a live `R3HD11` stock EEPROM dump (`backups/r3hd-stock-dump/eeprom.bin`, 6,144 B):
+- `0x000–0x47F`: model ID (`R3HD11`), serial/config headers, and Topre factory/APC tables.
+- `0x500–0xBFF`: stock APC per-key scenes, LED settings, and keymaps.
+- `0x17C0–0x17FF`: BT slot log (`0x17C0–0x17DF`), Bank 2 CRC-16 tag at `0x17E0` (high halfword `0x17E2`, verified live: `0x2871` matched `dfu_jump_r3h.rfb` Bank 2 CRC), updater/init flags (`0x17E4–0x17E8`).
 
-ECK's `r3h` port mirrors the R3S EEPROM placement so stock data remains untouched (and `settings_storage_guard.h` refuses to overwrite foreign non-zero data):
-- `0x08080100` (`408` B): ECK settings and per-key calibration (`EEPROM_SETTINGS_ADDR`)
-- `0x08080300–0x080804FF` (`512` B): Vial dynamic entries (`EEPROM_VIAL_ADDR`)
-- `0x08080C00–0x080817BF` (`3008` B): two alternating VIA keymap + macro slots (`EEPROM_KEYMAP_SLOTS_ADDR`)
+All three ECK records fit cleanly inside the completely zero `0x0C00–0x17BF` (3,008 B) region so zero stock bytes are touched:
+- `0x08080C00` (`408` B, `0x0C00–0x0D97`): ECK settings and per-key calibration (`EEPROM_SETTINGS_ADDR`)
+- `0x08080DA0–0x08080EDF` (`312` B used / `320` B reserved): Vial dynamic entries (`EEPROM_VIAL_ADDR`)
+- `0x08080EE0–0x080817BF` (`2,192` B used / `2,272` B reserved, `384` B macro buffer): two alternating VIA keymap + macro slots (`EEPROM_KEYMAP_SLOTS_ADDR`)
 
 ## Open / unverified-on-bench items
 

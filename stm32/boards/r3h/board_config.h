@@ -50,14 +50,16 @@
 #define BOARD_LED_LEVEL_DEFAULT 4  /* 20 %: each LED lit 5 % per level, 25 % at most */
 
 /* --- EEPROM map (data EEPROM 0x08080000-0x080817FF) ---
- * Stock R3HD A0.17 uses 0x000-0x09F (blocks 0-4), 0x5A0-0xBFF (blocks 0x2D-0x5F), and
- * 0x17C0-0x17FF (BT log + Bank 2 tag at 0x17E0). ECK stays in the unused gaps. */
-#define EEPROM_SETTINGS_ADDR         0x08080100UL /* ECK settings record (ec_settings.h) */
+ * Verified from real R3HD11 stock EEPROM dump: Topre occupies 0x000-0x47F, 0x500-0xBFF,
+ * and 0x17C0-0x17FF (Bank 2 CRC-16 tag at 0x17E0 high halfword). The contiguous 3008-byte
+ * zero region 0x0C00-0x17BF holds all three ECK records without touching any stock data. */
+#define DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE 384U     /* 2 slots x 1096 B = 2192 B <= 2272 B */
+#define EEPROM_SETTINGS_ADDR         0x08080C00UL /* ECK settings & calibration (408 B: 0x0C00..0x0D97) */
 #define EEPROM_SETTINGS_SIZE         408          /* fixed size per board */
-#define EEPROM_VIAL_ADDR             0x08080300UL /* Vial entries record (via/vial.c) */
-#define EEPROM_VIAL_END              0x08080500UL /* below stock block 0x2D (0x5A0) */
-#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080C00UL /* two VIA keymap + macro slots (eck_keymap_storage.c) */
-#define EEPROM_KEYMAP_SLOTS_SIZE     0xBC0U       /* up to stock 0x17C0 block */
+#define EEPROM_VIAL_ADDR             0x08080DA0UL /* Vial dynamic entries (312 B: 0x0DA0..0x0ED7) */
+#define EEPROM_VIAL_END              0x08080EE0UL /* 320 B reserved */
+#define EEPROM_KEYMAP_SLOTS_ADDR     0x08080EE0UL /* two VIA keymap + macro slots (2192 B: 0x0EE0..0x176F) */
+#define EEPROM_KEYMAP_SLOTS_SIZE     0x8E0U       /* 2272 B, ends at 0x17BF below stock 0x17C0 */
 #define EEPROM_TOPRE_TAG_ADDR        0x080817E0UL /* Topre's Bank 2 tag */
 
 #define BOARD_VIAL_UID {0x45, 0x43, 0x4B, 0x52, 0x33, 0x48, 0x00, 0x01} /* Vial keyboard ID: "ECKR3H" 1 */
