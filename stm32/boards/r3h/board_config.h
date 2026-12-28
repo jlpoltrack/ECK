@@ -36,7 +36,7 @@
 #define BOARD_BOOT_REST_MAX 1400   /* higher at start-up: key held, keep the default */
 #define BOARD_DEFAULT_REST 750
 #define BOARD_TYPICAL_TRAVEL 2100U /* conservative default until per-key calibration is run */
-#define BOARD_SCAN_RATE 3          /* 500 Hz: 87-key scan takes ~1.6 ms on STM32L072 */
+#define BOARD_SCAN_RATE 2          /* 250 Hz while 14/2/9 us stock timing (~2.6 ms) is bench-tuned */
 #define BOARD_HOST_LEDS 1          /* Num, Caps and Scroll Lock indicators */
 #define BOARD_NOTIFY_LED 1         /* Mode LED (LED 1): confirmation blinks */
 #define BOARD_NOTIFY_SOLO 1        /* ...alone and in its own colour (board_leds_notify) */

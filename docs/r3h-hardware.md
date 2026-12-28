@@ -72,16 +72,16 @@ The per-key sensing sequence at `0x08018FD0` is identical to the R3S, using Tabl
 
 1. Start scan: `PA0..PA7` HIGH (unselected), `PA8` HIGH, `PC13` HIGH (kept ON during active USB operation).
 2. Select mux: `PC1` LOW / `PC2` HIGH for columns `0..7`; `PC1` HIGH / `PC2` LOW for columns `8..15`.
-3. Per key `(col, row)`:
+3. Per key `(col, row)` (stock wired mode runs at 16 MHz; bench-verified on `R3HD11`):
    - Set `PA9` (discharge) and `PA8` (ctrl) HIGH; write mux channel `(col & 7)` to `PC14` (bit 0), `PC15` (bit 1), `PC0` (bit 2).
-   - Settle wait: stock loop count `0x23` (35 iterations ≈ `6.6 µs` at 32 MHz → `R3H_SETTLE_US = 7`).
+   - Settle wait: stock loop count `0x23` (35 iterations × 6 cycles @ 16 MHz ≈ `13.1 µs` → `R3H_SETTLE_US = 14`).
    - Drive `PA9` LOW, then drive selected row `PA[row]` LOW.
-   - Strobe wait: stock loop count `5` (≈ `0.94 µs` → `R3H_STROBE_US = 1`).
+   - Strobe wait: stock loop count `5` (≈ `1.9 µs` → `R3H_STROBE_US = 2`).
    - Drive `PA8` LOW.
-   - Sample wait: stock loop count `0x17` (23 iterations ≈ `4.3 µs` → `R3H_SAMPLE_US = 4`).
+   - Sample wait: stock loop count `0x17` (23 iterations ≈ `8.6 µs` → `R3H_SAMPLE_US = 9`).
    - Convert `ADC_IN15` (`PC5`, `SMPR = 0`, `CFGR2 = PCLK/2`).
    - Drive rows `PA0..PA7` HIGH, `PA9` HIGH, `PA8` HIGH to start the next key's discharge.
-4. End scan: drive rows `PA0..PA7`, `PA8`, `PA9`, `PC14/PC15/PC0`, `PC1/PC2` LOW.
+4. Between scans: keep `PA0..PA7`, `PA8`, `PA9`, and `PC13` HIGH (matching stock, which only runs `0x08019950` on sleep). Dropping the rows low between scans caused a 0→3.3V step transient on `col 0, row 0` (`3509` counts); keeping them high gave `578..888` rest across all 87 keys with `1` count median peak-to-peak noise (`4` max) and `2.73 ms` full scan (`250 Hz`, 0 missed scans in steady state).
 
 ## Matrix layout (`0x0801E0FC`, US TKL 87 keys)
 

@@ -8,13 +8,13 @@
 #include "stm32l0xx_ll_adc.h"
 
 #ifndef R3H_SETTLE_US
-#define R3H_SETTLE_US 7U /* mux address and discharge (PA9) before strobe; stock ~6.6 us */
+#define R3H_SETTLE_US 14U /* stock 0x23 loops @ 16 MHz (~13-15 us) */
 #endif
 #ifndef R3H_STROBE_US
-#define R3H_STROBE_US 1U /* row low until PA8 drops; stock ~0.94 us */
+#define R3H_STROBE_US 2U  /* stock 5 loops @ 16 MHz (~2 us) */
 #endif
 #ifndef R3H_SAMPLE_US
-#define R3H_SAMPLE_US 4U /* PA8 low until ADC sample; stock ~4.3 us */
+#define R3H_SAMPLE_US 9U  /* stock 0x17 loops @ 16 MHz (~9 us) */
 #endif
 
 /* Drive lines (rows) on GPIOA: PA0-PA5 (PA6-PA7 unused on TKL). */
@@ -39,7 +39,7 @@ static uint16_t s_row_pin[MATRIX_ROWS] = {
 static uint16_t s_raw[MATRIX_COLS][MATRIX_ROWS];
 static uint8_t s_col_rows[MATRIX_COLS];  /* rows with a key, per column (from LAYOUT) */
 static uint32_t s_col_addr[MATRIX_COLS]; /* GPIOC BSRR value for mux channel per column */
-#define BOOT_REST_SKIP  8U               /* scans before averaging: supply and ADC settle */
+#define BOOT_REST_SKIP  24U              /* ~100 ms before averaging: AFE supply reaches thermal/DC equilibrium */
 #define BOOT_REST_SCANS 16U
 static uint32_t s_boot_sum[MATRIX_COLS][MATRIX_ROWS];
 static uint8_t s_boot_scans;
@@ -98,9 +98,9 @@ void eck_matrix_hardware_init(void) {
         s_col_addr[col] = mux_addr_bsrr(col & 7U);
     }
 
-    /* Keep nRF52 unselected and quiet in USB-only mode (PA15 CS high, PC10 reset/wake low). */
-    GPIOA->BSRR = PIN_NRF_CS;
-    GPIOA->BRR = ROW_PINS_ALL | PIN_DISCHARGE | PIN_CTRL;
+    /* Keep nRF52 unselected and quiet in USB-only mode (PA15 CS high, PC10 reset/wake low).
+     * Keep drive lines PA0-PA7 high as stock scan_start (0x080198a8) leaves them between scans. */
+    GPIOA->BSRR = PIN_NRF_CS | ROW_PINS_ALL | PIN_CTRL | PIN_DISCHARGE;
     set_mode_output(GPIOA, ROW_PINS_ALL | PIN_DISCHARGE | PIN_CTRL | PIN_NRF_CS);
 
     /* Power button PA10 as input with pull-up (stock active low): holding it while plugging USB
@@ -108,9 +108,9 @@ void eck_matrix_hardware_init(void) {
     GPIOA->MODER &= ~(3U << (10U * 2));
     GPIOA->PUPDR = (GPIOA->PUPDR & ~(3U << (10U * 2))) | (1U << (10U * 2));
 
-    /* Analog mux, nRF reset, and AFE power on GPIOC. */
-    GPIOC->BRR = MUX_ADDR_MASK | MUX1_EN | MUX2_EN | PIN_NRF_RST;
-    GPIOC->BSRR = PIN_AFE_POWER;
+    /* Analog mux, nRF reset, and AFE power on GPIOC (mux 1 enabled, mux 2 disabled, AFE on). */
+    GPIOC->BRR = MUX_ADDR_MASK | MUX1_EN | PIN_NRF_RST;
+    GPIOC->BSRR = PIN_AFE_POWER | MUX2_EN;
     set_mode_output(GPIOC, MUX_ADDR_MASK | MUX1_EN | MUX2_EN | PIN_NRF_RST | PIN_AFE_POWER);
 
     /* Capacitive sense input PC5 -> ADC_IN15 (analog mode, no pull). */
@@ -234,9 +234,10 @@ bool eck_matrix_scan_raw(matrix_row_t current_matrix[]) {
         __set_PRIMASK(primask);
         column_report(current_matrix, col, capture, record_peaks, debug);
     }
-    /* Scan end as stock: rows, PA8, PA9, mux address and enables low (keep PC13 on while USB active). */
-    GPIOA->BRR = ROW_PINS_ALL | PIN_CTRL | PIN_DISCHARGE;
-    GPIOC->BRR = MUX_ADDR_MASK | MUX1_EN | MUX2_EN;
+    /* Leave rows, PA8, PA9, and PC13 high between scans as stock does (0x08019950 runs only on sleep),
+     * preventing a 0->3.3V row-bus step transient on col 0 row 0 at the start of the next scan. */
+    GPIOA->BSRR = ROW_PINS_ALL | PIN_CTRL | PIN_DISCHARGE;
+    GPIOC->BSRR = MUX2_EN | (MUX1_EN << 16);
 
     if (capture) eck_cal_decrement_samples();
     if (s_boot_scans < BOOT_REST_SKIP + BOOT_REST_SCANS) {
