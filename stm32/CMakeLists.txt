@@ -13,16 +13,18 @@ set(TINYUSB_DIR "${VENDOR_DIR}/tinyusb")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Variant preset (build.sh passes it) and optional bench options, comma-separated.
-set(ECK_VARIANT "hybrid" CACHE STRING "Keyboard: hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s")
-set_property(CACHE ECK_VARIANT PROPERTY STRINGS hybrid classic type_s hybrid_jis type_s_jis r3s)
+set(ECK_VARIANT "hybrid" CACHE STRING "Keyboard: hybrid, classic, type_s, hybrid_jis, type_s_jis, r3s or r3h")
+set_property(CACHE ECK_VARIANT PROPERTY STRINGS hybrid classic type_s hybrid_jis type_s_jis r3s r3h)
 set(ECK_EXTRA_DEFINES "" CACHE STRING "Bench options, e.g. ECK_ADC_DIAGNOSTICS,ECK_SCAN_DIAGNOSTICS")
-if(NOT ECK_VARIANT MATCHES "^(hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s)$")
-    message(FATAL_ERROR "ECK_VARIANT must be hybrid, classic, type_s, hybrid_jis, type_s_jis or r3s (got '${ECK_VARIANT}')")
+if(NOT ECK_VARIANT MATCHES "^(hybrid|classic|type_s|hybrid_jis|type_s_jis|r3s|r3h)$")
+    message(FATAL_ERROR "ECK_VARIANT must be hybrid, classic, type_s, hybrid_jis, type_s_jis, r3s or r3h (got '${ECK_VARIANT}')")
 endif()
 # Board: matrix, layout, EEPROM map and board-only modules (stm32/boards/<board>/).
 # The HHKB's sources keep their order in the list below: it fixes the link order (and so its binaries).
 if(ECK_VARIANT STREQUAL "r3s")
     set(ECK_BOARD "r3s")
+elseif(ECK_VARIANT STREQUAL "r3h")
+    set(ECK_BOARD "r3h")
 else()
     set(ECK_BOARD "hhkb")
 endif()
@@ -40,6 +42,11 @@ if(ECK_BOARD STREQUAL "hhkb")
         "${STM32_ROOT}/hybrid/hybrid_power.c"
         "${STM32_ROOT}/hybrid/hybrid_power_logic.c"
         "${STM32_ROOT}/hybrid/hybrid_sleep.c")
+elseif(ECK_BOARD STREQUAL "r3h")
+    add_compile_definitions(ECK_BOARD_R3H)
+    set(BOARD_SOURCES_DIP "")
+    set(BOARD_SOURCES_SCAN "${BOARD_DIR}/r3h_matrix.c" "${BOARD_DIR}/r3h_leds.c")
+    set(BOARD_SOURCES_HYBRID "")
 else()
     add_compile_definitions(ECK_BOARD_R3S)
     set(BOARD_SOURCES_DIP "")
@@ -121,14 +128,19 @@ endif()
 
 get_filename_component(TOOLCHAIN_BIN_DIR "${ARM_GCC_SYSTEM}" DIRECTORY)
 set(TOOLCHAIN_PREFIX "${TOOLCHAIN_BIN_DIR}/arm-none-eabi-")
+if(CMAKE_HOST_WIN32)
+    set(TOOLCHAIN_EXT ".exe")
+else()
+    set(TOOLCHAIN_EXT "")
+endif()
 
-set(CMAKE_C_COMPILER   "${TOOLCHAIN_PREFIX}gcc")
-set(CMAKE_CXX_COMPILER "${TOOLCHAIN_PREFIX}g++")
-set(CMAKE_ASM_COMPILER "${TOOLCHAIN_PREFIX}gcc")
-set(CMAKE_AR           "${TOOLCHAIN_PREFIX}ar")
-set(CMAKE_OBJCOPY      "${TOOLCHAIN_PREFIX}objcopy")
-set(CMAKE_OBJDUMP      "${TOOLCHAIN_PREFIX}objdump")
-set(CMAKE_SIZE         "${TOOLCHAIN_PREFIX}size")
+set(CMAKE_C_COMPILER   "${TOOLCHAIN_PREFIX}gcc${TOOLCHAIN_EXT}")
+set(CMAKE_CXX_COMPILER "${TOOLCHAIN_PREFIX}g++${TOOLCHAIN_EXT}")
+set(CMAKE_ASM_COMPILER "${TOOLCHAIN_PREFIX}gcc${TOOLCHAIN_EXT}")
+set(CMAKE_AR           "${TOOLCHAIN_PREFIX}ar${TOOLCHAIN_EXT}")
+set(CMAKE_OBJCOPY      "${TOOLCHAIN_PREFIX}objcopy${TOOLCHAIN_EXT}")
+set(CMAKE_OBJDUMP      "${TOOLCHAIN_PREFIX}objdump${TOOLCHAIN_EXT}")
+set(CMAKE_SIZE         "${TOOLCHAIN_PREFIX}size${TOOLCHAIN_EXT}")
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 add_compile_options(
@@ -246,8 +258,11 @@ target_sources(${TARGET_NAME} PRIVATE
     "${STM32_ROOT}/via/eck_via_controls.c"
 )
 
+set(R3H_STOCK_RFB "${REPO_ROOT}/backups/R3HD_verA017.rfb" CACHE FILEPATH "Stock R3HD .rfb supplying the nRF52 image and trailer for eck_r3h.rfb")
+set(ECK_PYTHON "python3" CACHE STRING "Python interpreter for build helpers")
+
 # Vial (ECK_VIAL, on by default): definition built from the board's VIA definition
-if(ECK_BOARD STREQUAL "r3s")
+if(ECK_BOARD STREQUAL "r3s" OR ECK_BOARD STREQUAL "r3h")
     set(VIA_JSON "${BOARD_DIR}/via.json")
 elseif(ECK_VARIANT MATCHES "_jis$")
     set(VIA_JSON "${STM32_ROOT}/via/via_jis.json")
@@ -257,7 +272,7 @@ endif()
 if("VIAL_ENABLE" IN_LIST _EXTRA_LIST)
     add_custom_command(
         OUTPUT ${CMAKE_BINARY_DIR}/vial_definition.h
-        COMMAND python3 ${REPO_ROOT}/tools/vial_def.py ${VIA_JSON} ${CMAKE_BINARY_DIR}/vial_definition.h
+        COMMAND ${ECK_PYTHON} ${REPO_ROOT}/tools/vial_def.py ${VIA_JSON} ${CMAKE_BINARY_DIR}/vial_definition.h
         DEPENDS ${VIA_JSON} ${REPO_ROOT}/tools/vial_def.py
     )
     target_sources(${TARGET_NAME} PRIVATE
@@ -298,7 +313,7 @@ if(HHKB_HYBRID)
         set_property(TARGET ${TARGET_NAME} APPEND PROPERTY LINK_DEPENDS ${HHKB_HYBRID_NRF_APP})
         add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
             COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-            COMMAND python3 ${REPO_ROOT}/tools/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb --nrf-app ${HHKB_HYBRID_NRF_APP} --softdevice ${HHKB_HYBRID_SOFTDEVICE} ${HFB_HYBRID_MODEL_ARG}
+            COMMAND ${ECK_PYTHON} ${REPO_ROOT}/tools/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb --nrf-app ${HHKB_HYBRID_NRF_APP} --softdevice ${HHKB_HYBRID_SOFTDEVICE} ${HFB_HYBRID_MODEL_ARG}
             COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
             COMMENT "Generating binary and HHKB Hybrid .hfb for ${TARGET_NAME}"
         )
@@ -306,10 +321,26 @@ if(HHKB_HYBRID)
 elseif(ECK_BOARD STREQUAL "r3s")
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-        COMMAND python3 ${REPO_ROOT}/tools/make_hfb.py --rfb ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.rfb
+        COMMAND ${ECK_PYTHON} ${REPO_ROOT}/tools/make_hfb.py --rfb ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.rfb
         COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
         COMMENT "Generating binary and Realforce R3S .rfb for ${TARGET_NAME}"
     )
+elseif(ECK_BOARD STREQUAL "r3h")
+    if(EXISTS "${R3H_STOCK_RFB}")
+        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+            COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
+            COMMAND ${ECK_PYTHON} ${REPO_ROOT}/tools/make_hfb.py --r3h-stock ${R3H_STOCK_RFB} ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.rfb
+            COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
+            COMMENT "Generating binary and Realforce R3 Hybrid .rfb for ${TARGET_NAME}"
+        )
+    else()
+        message(STATUS "No R3H stock .rfb (${R3H_STOCK_RFB}): building STM32 .bin only")
+        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+            COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
+            COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
+            COMMENT "Generating Realforce R3 Hybrid STM32 binary for ${TARGET_NAME}"
+        )
+    endif()
 else()
     if(ECK_VARIANT STREQUAL "type_s")
         set(HFB_MODEL_ARG "--model" "AHHS01" "--version" "A8.50")
@@ -324,7 +355,7 @@ else()
 
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-        COMMAND python3 ${REPO_ROOT}/tools/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb ${HFB_MODEL_ARG}
+        COMMAND ${ECK_PYTHON} ${REPO_ROOT}/tools/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb ${HFB_MODEL_ARG}
         COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
         COMMENT "Generating binary and HHKB ${MODEL_COMMENT} .hfb update package for ${TARGET_NAME}"
     )

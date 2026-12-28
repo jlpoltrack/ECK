@@ -2,7 +2,7 @@
 #include "platform.h"
 #include "matrix_scan.h"
 #include "board_init.h"
-#ifdef ECK_BOARD_R3S
+#if defined(ECK_BOARD_R3S) || defined(ECK_BOARD_R3H)
 #include "board.h"
 #include "board_config.h" /* ROM_DFU_KEEP_IOP */
 #include "rom_dfu.h"
@@ -90,7 +90,7 @@ void platform_bootloader_jump(void) {
 #ifdef HHKB_HYBRID
     if (board_bootloader_jump()) return;
 #endif
-#ifdef ECK_BOARD_R3S
+#if defined(ECK_BOARD_R3S) || defined(ECK_BOARD_R3H)
     board_leds_dfu();
     (void)rom_dfu_enter(); /* ST's USB DFU loader; returns only on an unknown ROM */
 #endif
