@@ -106,6 +106,7 @@ static bool m_clearing;             /* all bonds being deleted */
 static bool m_power_off;            /* STM32 asked for System OFF */
 static volatile bool m_off_check;
 static uint8_t m_off_waits;
+static bool m_drop_next;            /* a host connected just before advertising_restart(), maybe for another slot */
 static bool m_disc_pending;         /* disconnecting once the all-released reports reach the host */
 static volatile bool m_disc_force;  /* the release wait timed out */
 static uint8_t m_inflight;          /* notifications sent but not yet acknowledged by the host */
@@ -172,6 +173,11 @@ void assert_nrf_callback(uint16_t line_num, const uint8_t *p_file_name) {
 
 static void error_handler(uint32_t nrf_error) {
     APP_ERROR_HANDLER(nrf_error);
+}
+
+/* For calls on a link that may be closing or gone, its event still queued: not worth a restart. */
+static void link_error_check(uint32_t err) {
+    if (err != NRF_ERROR_INVALID_STATE && err != BLE_ERROR_INVALID_CONN_HANDLE) APP_ERROR_CHECK(err);
 }
 
 /* ---------- report queue ---------- */
@@ -289,6 +295,8 @@ static void bonded_slots_refresh(void) {
     m_bonded_slots = mask;
 }
 
+static void slot_delete(uint8_t slot);
+
 /* Only the current slot's host may connect. Call with advertising stopped. */
 static uint32_t whitelist_refresh(void) {
     pm_peer_id_t peers[BLE_GAP_WHITELIST_ADDR_MAX_COUNT];
@@ -297,8 +305,14 @@ static uint32_t whitelist_refresh(void) {
          id != PM_PEER_ID_INVALID && count < BLE_GAP_WHITELIST_ADDR_MAX_COUNT; id = pm_next_peer_id_get(id)) {
         if (peer_slot(id) == current_slot()) peers[count++] = id;
     }
-    APP_ERROR_CHECK(pm_whitelist_set(count ? peers : NULL, count));
-    ret_code_t err = pm_device_identities_list_set(count ? peers : NULL, count);
+    ret_code_t err = pm_whitelist_set(count ? peers : NULL, count);
+    if (err == BLE_ERROR_GAP_INVALID_BLE_ADDR || err == NRF_ERROR_NOT_FOUND) {
+        /* Bonded from a private address without sharing its identity: kept, it would restart us at every start. */
+        slot_delete(current_slot());
+        return 0;
+    }
+    APP_ERROR_CHECK(err);
+    err = pm_device_identities_list_set(count ? peers : NULL, count);
     if (err != NRF_ERROR_NOT_SUPPORTED) APP_ERROR_CHECK(err);
     return count;
 }
@@ -316,9 +330,11 @@ static void advertising_restart(void) {
     bonded_slots_refresh();
     slot_address_set();
     uint32_t bonded = whitelist_refresh();
-    if (!bonded && !m_pairing) return;
+    if (m_deletes_pending || (!bonded && !m_pairing)) return; /* deletes_done() comes back here */
     advertising_init(m_pairing);
-    APP_ERROR_CHECK(ble_advertising_start(&m_advertising, BLE_ADV_MODE_FAST));
+    ret_code_t err = ble_advertising_start(&m_advertising, BLE_ADV_MODE_FAST);
+    m_drop_next = err == NRF_ERROR_CONN_COUNT;
+    if (!m_drop_next) APP_ERROR_CHECK(err);
 }
 
 static void pairing_end(void) {
@@ -817,6 +833,11 @@ static void ble_evt_handler(ble_evt_t const *p_ble_evt, void *p_context) {
         m_granted = p_ble_evt->evt.gap_evt.params.connected.conn_params;
         m_advertising_on = false;
         APP_ERROR_CHECK(nrf_ble_qwr_conn_handle_assign(&m_qwr, m_conn_handle));
+        if (m_drop_next) {
+            m_drop_next = false;
+            disconnect_now(); /* advertising restarts from the disconnect event */
+            break;
+        }
         APP_ERROR_CHECK(app_timer_start(m_sec_timer, APP_TIMER_TICKS(SECURE_TIMEOUT_MS), NULL));
         break;
     case BLE_GAP_EVT_CONN_PARAM_UPDATE:
@@ -852,7 +873,7 @@ static void ble_evt_handler(ble_evt_t const *p_ble_evt, void *p_context) {
         break;
     case BLE_GAP_EVT_PHY_UPDATE_REQUEST: {
         ble_gap_phys_t const phys = {.rx_phys = BLE_GAP_PHY_AUTO, .tx_phys = BLE_GAP_PHY_AUTO};
-        APP_ERROR_CHECK(sd_ble_gap_phy_update(p_ble_evt->evt.gap_evt.conn_handle, &phys));
+        (void)sd_ble_gap_phy_update(p_ble_evt->evt.gap_evt.conn_handle, &phys); /* refused: the link keeps its speed */
         break;
     }
     case BLE_GATTS_EVT_HVN_TX_COMPLETE: {
@@ -864,12 +885,12 @@ static void ble_evt_handler(ble_evt_t const *p_ble_evt, void *p_context) {
         break;
     }
     case BLE_GATTC_EVT_TIMEOUT:
-        APP_ERROR_CHECK(sd_ble_gap_disconnect(p_ble_evt->evt.gattc_evt.conn_handle,
-                                              BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION));
+        link_error_check(sd_ble_gap_disconnect(p_ble_evt->evt.gattc_evt.conn_handle,
+                                               BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION));
         break;
     case BLE_GATTS_EVT_TIMEOUT:
-        APP_ERROR_CHECK(sd_ble_gap_disconnect(p_ble_evt->evt.gatts_evt.conn_handle,
-                                              BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION));
+        link_error_check(sd_ble_gap_disconnect(p_ble_evt->evt.gatts_evt.conn_handle,
+                                               BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION));
         break;
     default:
         break;
@@ -1291,7 +1312,7 @@ static void conn_params_init(void) {
     init.next_conn_params_update_delay = APP_TIMER_TICKS(30000);
     init.max_conn_params_update_count = 3;
     init.start_on_notify_cccd_handle = BLE_GATT_HANDLE_INVALID;
-    init.error_handler = error_handler;
+    init.error_handler = link_error_check;
     APP_ERROR_CHECK(ble_conn_params_init(&init));
 }
 
@@ -1344,8 +1365,7 @@ static void recovery_main(void) {
 
 /* A host that disconnects during the DH computation is not an error worth a restart. */
 static void lesc_service(void) {
-    ret_code_t err = nrf_ble_lesc_request_handler();
-    if (err != BLE_ERROR_INVALID_CONN_HANDLE && err != NRF_ERROR_INVALID_STATE) APP_ERROR_CHECK(err);
+    link_error_check(nrf_ble_lesc_request_handler());
 }
 
 int main(void) {
