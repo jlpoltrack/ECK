@@ -156,6 +156,37 @@ def make_hybrid_hfb(bin_path: str, nrf_app_path: str, softdevice_hex: str, out_p
           f"outer CRC {hfb[0:2].hex()}, STM32 CRC {hfb[2:4].hex()})")
 
 
+R3H_RFB_SIZE = 282672
+R3H_NRF_OFFSET = 0x10020
+R3H_NRF_END = 0x45020
+
+
+def wrap_r3h_from_stock(raw_bin: bytes, stock_rfb_path: str) -> bytes:
+    """Repackage a 64 KB STM32 Bank 2 image into a 282,672-byte R3 Hybrid .rfb container
+    using the stock file's nRF52 section and 16-byte model/version trailer."""
+    if len(raw_bin) > BANK2_SIZE:
+        raise ValueError(f"Firmware binary size ({len(raw_bin)} bytes) exceeds 64KB bank limit!")
+    with open(stock_rfb_path, "rb") as f:
+        stock = f.read()
+    if len(stock) != R3H_RFB_SIZE:
+        raise ValueError(f"{stock_rfb_path}: expected {R3H_RFB_SIZE} bytes, got {len(stock)}")
+    if int.from_bytes(stock[0:2], "little") != compute_crc16_mcrf4xx(stock[2:]):
+        raise ValueError(f"{stock_rfb_path}: stock outer CRC mismatch")
+    if int.from_bytes(stock[2:4], "little") != compute_crc16_mcrf4xx(stock[4:4 + BANK2_SIZE]):
+        raise ValueError(f"{stock_rfb_path}: stock inner CRC mismatch")
+    nrf = stock[R3H_NRF_OFFSET:R3H_NRF_END]
+    md5_digest = hashlib.md5(nrf).digest()
+    if stock[0x10010:0x10020] != md5_digest:
+        raise ValueError(f"{stock_rfb_path}: stock nRF52 MD5 mismatch")
+    trailer = stock[R3H_NRF_END:]
+    padded = raw_bin + b"\xff" * (BANK2_SIZE - len(raw_bin))
+    inner_tag = compute_crc16_mcrf4xx(padded).to_bytes(2, "little")
+    body = inner_tag + padded + b"\xff" * 12 + md5_digest + nrf + trailer
+    out = compute_crc16_mcrf4xx(body).to_bytes(2, "little") + body
+    assert len(out) == R3H_RFB_SIZE
+    return out
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Wrap binary into HHKB .hfb firmware package")
     parser.add_argument("input", help="Input raw .bin file")
@@ -166,8 +197,16 @@ if __name__ == "__main__":
     parser.add_argument("--nrf-app", default=None, help="HHKB Hybrid: nRF52 app .bin linked at 0x26000")
     parser.add_argument("--softdevice", default=None, help="HHKB Hybrid: Nordic s132_nrf52_7.2.0_softdevice.hex")
     parser.add_argument("--rfb", action="store_true", help="Topre Realforce R3S .rfb container instead")
+    parser.add_argument("--r3h-stock", default=None, help="Topre Realforce R3 Hybrid stock .rfb for nRF52 section + trailer")
 
     args = parser.parse_args()
+    if args.r3h_stock:
+        raw = open(args.input, "rb").read()
+        out = wrap_r3h_from_stock(raw, args.r3h_stock)
+        open(args.output, "wb").write(out)
+        model_tag = out[R3H_NRF_END:R3H_NRF_END + 8].decode("ascii", errors="replace")
+        print(f"Generated {args.output}: {len(out)} bytes ({model_tag}, outer CRC {out[0:2].hex()}, STM32 CRC {out[2:4].hex()})")
+        sys.exit(0)
     if args.nrf_app or args.softdevice:
         if not (args.nrf_app and args.softdevice):
             parser.error("the Hybrid needs both --nrf-app and --softdevice")

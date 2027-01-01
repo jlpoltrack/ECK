@@ -10,7 +10,9 @@
 #define DYNAMIC_KEYMAP_MAX_LAYERS 4
 
 /* Two slots of keymap + macros must fit EEPROM_KEYMAP_SLOTS_SIZE (eck_keymap_storage.c). */
+#ifndef DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE
 #define DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE 512
+#endif
 
 #define TAPPING_TERM_DEFAULT 220
 #define PERMISSIVE_HOLD 1
